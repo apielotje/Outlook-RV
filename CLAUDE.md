@@ -30,7 +30,14 @@ zelf bijwerken vanaf deze openbare repo.
 - `background.js`, `github.js`, `bijwerken.js`, `map.js`, `welkom.*`: als in Simulise-RV (repo `apielotje/Outlook-RV`,
   tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).
 - `tools/test.js`: headless Chromium met nagebootste Outlook en GitHub.
-- Nog niet gecontroleerd in de echte Outlook: alle selectors zijn alleen tegen de nagebootste pagina getest.
+- `tools/meet-outlook.js`: console-snippet dat de echte Outlook-pagina opmeet (geen onderdeel van de extensie).
+
+## De echte Outlook-pagina
+**Lees `docs/outlook-pagina.md` voordat je selectors, CSS of het invoegen van elementen aanpast.** Daar staat wat er
+op 2026-12-13 in de echte Outlook is gemeten: indeling, `data-app-section`'s, aria-labels, id's, opstelvenster, menu
+Categoriseren, thema-variabelen en wat de extensie daar nu fout doet (sectie Afwijkingen). Je kunt zelf niet in de
+browser kijken: ga uit van dat bestand, niet van aannames. Past de pagina er niet meer bij, vraag de gebruiker
+`tools/meet-outlook.js` te draaien en werk het bestand bij.
 
 ## Regels
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**.

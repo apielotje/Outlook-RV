@@ -1,0 +1,139 @@
+# Outlook Web: wat er op de echte pagina staat
+
+Gemeten op **2026-12-13** in Chrome op `outlook.cloud.microsoft/mail/` (zakelijk account, Nederlands, donker thema,
+venster 1920x855, nieuw lint uitgeklapt) met Outlook RV 0.2.0 aan. Alleen structuur: geen namen, onderwerpen of
+mailinhoud. Opnieuw meten: `tools/meet-outlook.js` (staat erin hoe).
+
+Dit bestand is er voor agents die zelf niet in de browser kunnen kijken. Klopt iets niet meer: opnieuw meten en dit
+bestand bijwerken, niet gokken.
+
+## Indeling (van links naar rechts)
+
+| Gebied | Selector | Positie (x,y breedte x hoogte) |
+|---|---|---|
+| Titelbalk met zoekveld | `#OwaTitleBar`, zoekveld `#topSearchInput` | bovenaan, hoogte ±48 |
+| App-balk (E-mail, Agenda, To Do…) | `#LeftRail`, `[role=navigation][aria-label="left-rail-appbar"]` | 4,48 40 breed |
+| Lint | `[data-app-section="Ribbon"]` = `[role=region][aria-label="Lint"]`, ook `#RibbonRoot` | 49,48 1863x137 |
+| Copilot-knop in het lint | `[data-app-section="CopilotDabRibbon"]`, `#copilot-dab-main-button` | rechts in het lint |
+| Upsell-balk | `[data-app-section="UpsellBannerSection"]` | onder het lint, hoogte 0 (leeg) |
+| Mappen | `[data-app-section="NavigationPane"]`, `[role=region][aria-label="Navigatiedeelvenster"]`, boom `[role=tree]` | 50,185 246x671 |
+| **Outlook RV lijstbalk** | `#owt-lijstbalk` | 300,185 **110x671** (zie Afwijkingen 1) |
+| Berichtenlijst | `[data-app-section="MessageList"]`, `#MailList`, `[role=listbox]` (aria-label begint met "Berichtenlijst") | 410,185 381x671 |
+| Leesvenster / opstellen | `[data-app-section="MailReadCompose"]` = `[role=main][aria-label="Leesvenster"]`, `#ReadingPaneContainerId` | 792,185 1128x671 |
+| Meldingen | `[data-app-section="NotificationPane"]` | rechtsboven, 12x12 |
+
+Er bestaan **geen** `[data-app-section="ConversationContainer"]`, `[data-app-section="ReadingPane"]`,
+`[data-app-section="ads"]` of `#owaadbar` (wel in `hulp.js`/`stijl.css`; kunnen blijven als reserve, ze doen nu niets).
+
+Andere stabiele id's: `#app`, `#appContainer`, `#mainApp`, `#MainModule`, `#TopBar`, `#BottomBar`, `#tablist`
+(lint-tabbladen), `#RightPaddle`, `#RibbonModeToggle`, `#mailListFilterMenu`, `#mailListSortMenu`,
+`#folderPaneDroppableContainer`, `#favoritesRoot`, `#owaSettingsBtn_container`, `#EmptyState_MainMessage`,
+`#fluent-default-layer-host` (hier komen menu's en dialogen in).
+
+**Niet gebruiken:** id's met een mail-ID erin (`MSG_<id>_FROM`, `CONV_<id>_SUBJECT`), id's met een guid,
+`fui-…`-id's en alle gegenereerde classes (`.fui-…`, `.___xxxx`, `.fxxxx`).
+
+## Titelbalk
+- Zoekveld: `input#topSearchInput[role=combobox]`, aria-label **"Zoek naar e-mail, vergaderingen, bestanden en meer"**.
+  `input[aria-label="Zoeken"]` bestaat dus niet; `#topSearchInput` is de selector die werkt.
+- Knoppen rechts: `#owaTeamsBtn_container`, `#owaTimePanelBtn_container` ("Mijn dag"), `#owaActivityFeedButton_container`
+  ("Meldingen"), `#owaSyncButton_container`, `#owaSettingsBtn_container`, `#owaOverflowMenuBtn_container`,
+  `#owa-me-control-container` (profiel).
+
+## Lint (tab Start, mail geselecteerd)
+Tabbladen: `[role=tab]` in `#tablist`: Start, Weergeven, Help; tijdens opstellen erbij: Bericht, Invoegen,
+Tekst opmaken, Tekenen, Opties.
+
+Knoppen (aria-label, allemaal `button`): Nieuw, Negeren, Blokkeren, Verwijderen, Archiveren, Ongewenste e-mail melden,
+Aanmerken als phishing, Beantwoorden, Allen beantwoorden, **Doorsturen**, Vergadering, Delen met Teams, Verplaatsen,
+Opruimen, Regels, Snelle stappen, Alles markeren als gelezen, **Categoriseren**, Vlag, Uitstellen, Beleid, Afdrukken,
+Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisselen".
+
+## Berichtenlijst
+- Kop: knoppen "Favoriete map", `#mailListFilterMenu` ("Filter"), `#mailListSortMenu` ("Gesorteerd: Op Datum").
+- Items zijn `[role=option]` in de listbox. Hun aria-label bevat afzender en onderwerp: **nooit uitlezen of opslaan**.
+
+## Leesweergave (mail geopend)
+In `[role=main]` zit `[data-app-section="ItemContainer"]`. Daarin per bericht:
+
+| Wat | Selector | Opmerking |
+|---|---|---|
+| Onderwerp, Van, Aan, datum | `[role=heading]` met id `CONV_…`/`MSG_…` | privé, niet gebruiken |
+| Knoppen bovenaan het bericht | `[role=toolbar][aria-label="Berichtacties"]` | Reacties, Beantwoorden, Doorsturen, Meer berichtacties |
+| Berichttekst (alleen lezen) | `div[role=document][aria-label="Berichttekst"]`, id `UniqueMessageBody_<n>` | **niet** contenteditable |
+| Knoppen onderaan het bericht | `[role=toolbar][aria-label="Snelle acties"]` | Doorsturen is hier `button[role=menuitem]` |
+
+Het bericht is hoger dan het venster: "Snelle acties" stond op y≈1111 bij een venster van 855 hoog, dus pas
+zichtbaar na scrollen.
+
+## Opstellen (Nieuw, Beantwoorden of Doorsturen)
+Opent **in het leesvenster** (geen pop-up), in `[role=main]`.
+
+| Wat | Selector |
+|---|---|
+| Aan | `div[contenteditable=true][aria-label="Aan"]`, in een `div[role=group]` |
+| CC | `div[contenteditable=true][aria-label="CC"]` |
+| Onderwerp | `input[aria-label="Onderwerp"]` |
+| Berichttekst | `div[role=textbox][contenteditable=true][aria-label="Berichttekst"]` |
+| Ouder van de editor | `#editorParent_<n>` (hier zet templates zijn `<select>`) |
+| Knoppen | Verzenden, Meer verzendopties, Stel uw gevoeligheid in, Verwijderen (= concept weggooien, vraagt bevestiging), Pop-out, Sluiten |
+
+De handtekening staat er meteen in en Outlook slaat het concept direct op ("Concept opgeslagen om …").
+
+## Menu Categoriseren
+- Knop: lint `button[aria-label="Categoriseren"]`. Menu: `[role=menu][aria-label="Categoriseren"]` in
+  `#fluent-default-layer-host`.
+- Categorieën: `[role=menuitemcheckbox]` met `aria-checked="true|false"` en **`aria-label` = de naam**. Geen `title`.
+- `textContent` is de naam **twee keer** achter elkaar ("VergaderingVergadering": twee spans). `innerText.trim()` geeft
+  de naam één keer.
+- Onderaan `[role=menuitem]`: "Nieuwe categorie", "Categorieën beheren".
+- Zoekveld in het menu: `input` met "Categorie zoeken".
+- Een nagemaakte `keydown` Escape op `document.activeElement` sloot het menu níet; een echte Escape wel.
+
+## Thema (Fluent-variabelen)
+Staan op `.fui-FluentProvider` (die class is stabiel, de rest niet). Gebruik ze in `stijl.css` zodat eigen knoppen
+meekleuren met licht/donker, bv. `background: var(--colorNeutralBackground1, Canvas)`.
+
+| Variabele | Donker thema |
+|---|---|
+| `--colorNeutralBackground1` | `#292929` |
+| `--colorNeutralBackground2` | `#1f1f1f` |
+| `--colorNeutralBackground3` | `#141414` |
+| `--colorNeutralForeground1` | `#ffffff` |
+| `--colorNeutralForeground2` | `#d6d6d6` |
+| `--colorBrandBackground` | `#62ABF5` |
+| `--colorBrandForeground1` | `#2B88D8` |
+| `--colorNeutralStroke1` | `#666666` |
+| `--borderRadiusMedium` | `4px` |
+| `--fontSizeBase300` | `14px` |
+| `--fontFamilyBase` | `'Segoe UI', 'Segoe UI Web (West European)', …` |
+
+## Opschonen: wat er echt is
+| Selector uit `stijl.css` | Gevonden |
+|---|---|
+| `[aria-label="Mijn dag"]` | ja (titelbalk), wordt verborgen |
+| `[aria-label="Premium"]`, `"Upgrade naar Microsoft 365"`, `"Nu vergaderen"`, `[data-app-section="ads"]`, `#owaadbar` | nee (zakelijk account; op outlook.live.com kan het anders zijn) |
+
+Kandidaten om te verbergen die er wel zijn: `[data-app-section="CopilotDabRibbon"]`, `[data-app-section="UpsellBannerSection"]`,
+lintknoppen "Viva Insights", "Delen met Teams", app-balkknoppen "Copilot Chat", "Org Explorer", "Nieuwsbrieven".
+
+## Afwijkingen: wat de extensie nu fout doet in de echte Outlook
+1. **Lijstbalk staat als kolom naast de lijst.** `lijstbalk()` zet `#owt-lijstbalk` vóór
+   `[data-app-section="MessageList"]`, maar die ouder is een flex-rij. Gevolg: een kolom van 110x671 links van de lijst
+   in plaats van een balk erboven. Oplossing: de balk ín MessageList bovenaan zetten, of de ouder/balk zo stylen dat hij
+   de volle breedte krijgt (`flex-basis:100%` werkt alleen met `flex-wrap`).
+2. **Mailbalk staat onderaan de mail.** De eerste `button[aria-label="Doorsturen"]` in `[role=main]` is die in
+   "Snelle acties" onderaan; de balk komt daarachter (y≈1143, buiten beeld). Beter: na
+   `[role=toolbar][aria-label="Berichtacties"]` bovenaan het bericht.
+3. **Labels vindt de categorie niet.** `labels.js` vergelijkt `title`/`textContent` met de naam; `title` ontbreekt en
+   `textContent` is de naam dubbel. Vergelijk met `aria-label` (of `innerText.trim()`).
+4. **Escape via `Hulp.toets`** sluit het menu Categoriseren waarschijnlijk niet (zie hierboven). Na een klik op een
+   categorie sluit Outlook het menu zelf; voor "niet gevonden" is een andere manier nodig (nog eens op de knop
+   Categoriseren klikken).
+5. **`L.zoeken` en `LEESWEERGAVE`** bevatten labels/secties die niet bestaan. Werkt toch dankzij `#topSearchInput` en
+   `[aria-label="Leesvenster"]`/`[role=main]`; voeg `[data-app-section="MailReadCompose"]` toe.
+6. **`tools/test.js`** bootst een andere pagina na dan deze. Pas de nagebootste Outlook aan op de tabellen hierboven,
+   dan vangen de tests de punten 1 t/m 3.
+
+Goed bevonden: Aan (`contenteditable` in `role=group`), Berichttekst in opstellen, de template-keuzelijst in
+`#editorParent_<n>`, de verberg-stijl `owt-verbergen` en `owt-focus-stijl`.
