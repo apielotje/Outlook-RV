@@ -20,7 +20,8 @@ Ext.register({
     const todo = Ext.gegevens.todo || {};
     const menu = el('div', { class: 'owt-menu', role: 'menu', hidden: '' });
     const borden = todo.borden || [];
-    if (!borden.length) menu.append(el('div', { class: 'owt-menu-leeg', text: 'Nog geen borden. Voeg ze toe in het zijpaneel (Gegevens).' }));
+    const links = todo.links || [];
+    if (!borden.length && !links.length) menu.append(el('div', { class: 'owt-menu-leeg', text: 'Nog geen To-Do linkjes. Voeg ze toe via het To-Do-icoon in de RV-balk of in het zijpaneel (Gegevens).' }));
     for (const bord of borden) {
       menu.append(el('div', { class: 'owt-menu-groep', text: bord.naam }));
       for (const lijst of bord.lijsten || []) {
@@ -28,6 +29,15 @@ Ext.register({
         menu.append(el('button', {
           class: 'owt-menu-item', type: 'button', role: 'menuitem', title: adres, text: lijst.naam,
           onclick: (e) => { e.stopPropagation(); this.sluit(); this.doorsturen(adres); },
+        }));
+      }
+    }
+    if (links.length) {
+      menu.append(el('div', { class: 'owt-menu-groep', text: 'Eigen linkjes' }));
+      for (const l of links) {
+        menu.append(el('button', {
+          class: 'owt-menu-item', type: 'button', role: 'menuitem', title: l.email, text: l.titel || l.email,
+          onclick: (e) => { e.stopPropagation(); this.sluit(); this.doorsturen(l.email); },
         }));
       }
     }

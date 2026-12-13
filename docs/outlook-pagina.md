@@ -55,7 +55,10 @@ Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisse
 - De native lintinhoud zit in een `[role=tabpanel]` in `#BottomBar`, met daarin `#outerRibbonContainer`.
 - Bij de RV-tab zet de extensie `html[data-owt-rv]`: de native inhoud blijft in de DOM (nodig om Categoriseren
   programmatisch te kunnen klikken) maar wordt absoluut en `visibility:hidden` gezet; `#owt-rv-balk` is dan het enige
-  zichtbare kind van de tabpanel.
+  zichtbare kind van de tabpanel. De native tabs krijgen `aria-selected="false"` en geen actieve styling meer.
+- Helemaal links in de RV-balk staat **✎ Nieuw**; die klikt de native `button[aria-label="Nieuw"]` (of "New").
+- Naast ⚙ staat het To-Do-beheericoon (`img/todo-32x32.png`, via `web_accessible_resources`); het menu beheert
+  `gegevens.todo.links` (titel + e-mailadres) en toont ook de borden/lijsten als bestaande adressen.
 
 ## Berichtenlijst
 - Kop: knoppen "Favoriete map", `#mailListFilterMenu` ("Filter"), `#mailListSortMenu` ("Gesorteerd: Op Datum").

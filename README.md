@@ -17,14 +17,15 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
    aangemaakt, gebruikt de extensie automatisch als labels.
 
 ## Functies
-In het lint staat een eigen tab **RV** (standaard open) met de globale knoppen; To-Do en deeplink staan naast de
-labels boven de geopende mail. Het zijpaneel open je met **⚙** in de RV-tab of met het icoon van de extensie.
+In het lint staat een eigen tab **RV** (standaard open) met helemaal links **✎ Nieuw**, daarna Focus, het
+**To-Do-icoon** (linkjes beheren) en als laatste de instellingenknop **⚙**. To-Do en deeplink staan naast de labels
+boven de geopende mail.
 
 | Module | Wat | Native basis |
 |---|---|---|
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
-| To-Do router | Menu ✓ To-Do naast de labels: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
+| To-Do router | Menu ✓ To-Do naast de labels: stuurt door naar een lijst of eigen linkje; jij verstuurt | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |
 | Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |

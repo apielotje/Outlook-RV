@@ -24,6 +24,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       <div><div><div role="toolbar">
         <div id="1-tabpanel" role="tabpanel"><div id="outerRibbonContainer">
           <div role="toolbar" aria-label="Lint">
+            <button aria-label="Nieuw" onclick="window.nieuw=(window.nieuw||0)+1">Nieuw</button>
             <button aria-label="Forward">Forward</button>
             <button aria-label="Categoriseren">Categoriseren</button>
             <button aria-label="Premium">Premium</button>
@@ -55,6 +56,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="fluent-default-layer-host"></div>
   <script>
     window.geklikt = [];
+    window.nieuw = 0;
     /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
      * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
     window.opMail = new Set(['LD']);
@@ -163,7 +165,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker');
   const id = new URL(sw.url()).host;
-  await sw.evaluate(() => chrome.storage.local.set({ gegevens: { todo: { prefix: 'todo', domein: 'voorbeeld.nl', borden: [{ id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }] } } }));
+  await sw.evaluate(() => chrome.storage.local.set({ gegevens: { todo: {
+    prefix: 'todo', domein: 'voorbeeld.nl',
+    borden: [{ id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }],
+    links: [{ titel: 'Inbox', email: 'todo+99-1@voorbeeld.nl' }],
+  } } }));
 
   // ---------- Outlook ----------
   const page = await ctx.newPage();
@@ -193,11 +199,56 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.locator('#owt-rv-balk .owt-sec-focus').count() === 1, 'focus staat in de RV-balk');
   check(await page.locator('#owt-rv-balk .owt-sec-instellingen').count() === 1, '⚙ staat in de RV-balk');
   check(await page.evaluate(() => {
-    const secties = [...document.querySelectorAll('#owt-rv-balk > .owt-sec')];
-    return secties.at(-1)?.classList.contains('owt-sec-instellingen');
+    const inst = document.querySelector('.owt-sec-instellingen')?.getBoundingClientRect();
+    if (!inst) return false;
+    return [...document.querySelectorAll('#owt-rv-balk > .owt-sec:not(.owt-sec-instellingen)')]
+      .every((s) => s.getBoundingClientRect().left < inst.left);
   }), '⚙ staat als laatste in de RV-balk');
   check(await page.evaluate(() => getComputedStyle(document.getElementById('outerRibbonContainer')).visibility === 'hidden'),
     'RV-tab verbergt de native lintinhoud');
+  check(await page.evaluate(() => [...document.querySelectorAll('#tablist [role="tab"]:not(#owt-rv-tab)')]
+    .every((t) => t.getAttribute('aria-selected') === 'false')), 'native tabs staan niet actief op de RV-tab');
+  check(await page.locator('#owt-rv-balk .owt-sec-nieuw').count() === 1, 'Nieuw-knop staat in de RV-balk');
+  check(await page.evaluate(() => document.querySelector('#owt-rv-balk > .owt-sec')?.classList.contains('owt-sec-nieuw')),
+    'Nieuw staat helemaal links in de RV-balk');
+  await page.click('.owt-sec-nieuw .owt-btn');
+  check(await page.evaluate(() => window.nieuw === 1), 'Nieuw-knop klikt de native Nieuw-knop');
+
+  // To-Do-beheer naast ⚙
+  check(await page.locator('#owt-rv-balk .owt-sec-todo-beheer').count() === 1, 'To-Do-beheer staat in de RV-balk');
+  check(await page.evaluate(() => {
+    const b = document.querySelector('.owt-sec-todo-beheer')?.getBoundingClientRect();
+    const i = document.querySelector('.owt-sec-instellingen')?.getBoundingClientRect();
+    return !!b && !!i && b.left < i.left;
+  }), 'To-Do-beheer staat naast en vóór ⚙');
+  check(await page.evaluate(async () => {
+    const img = document.querySelector('.owt-sec-todo-beheer img');
+    if (!img) return false;
+    if (!img.complete) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); setTimeout(r, 1000); });
+    return img.naturalWidth > 0 && img.src.includes('todo-32x32.png');
+  }), 'To-Do-icoon uit img/ geladen');
+  await page.click('.owt-sec-todo-beheer .owt-btn');
+  check(await page.evaluate(() => {
+    const m = document.querySelector('.owt-beheer:not([hidden])');
+    return !!m && m.textContent.includes('Werk › Backlog') && m.textContent.includes('Inbox')
+      && m.textContent.includes('todo+99-1@voorbeeld.nl');
+  }), 'To-Do-beheer toont bestaande borden en eigen linkjes');
+  await page.fill('.owt-beheer input[placeholder="Titel"]', 'Testlink');
+  await page.fill('.owt-beheer input[placeholder="E-mailadres"]', 'todo+1-2@voorbeeld.nl');
+  await page.click('.owt-beheer .owt-beheer-toevoegen');
+  await page.waitForTimeout(400);
+  check(await sw.evaluate(async () => {
+    const { gegevens } = await chrome.storage.local.get('gegevens');
+    return gegevens?.todo?.links?.some((l) => l.titel === 'Testlink' && l.email === 'todo+1-2@voorbeeld.nl');
+  }), 'To-Do-linkje toevoegen met titel en e-mailadres');
+  await page.click('.owt-sec-todo-beheer .owt-btn');
+  await page.waitForTimeout(100);
+  await page.click('.owt-beheer button[aria-label="Verwijder Testlink"]');
+  await page.waitForTimeout(400);
+  check(await sw.evaluate(async () => {
+    const { gegevens } = await chrome.storage.local.get('gegevens');
+    return !gegevens?.todo?.links?.some((l) => l.titel === 'Testlink');
+  }), 'To-Do-linkje verwijderen');
 
   // Tabwissel: Start toont de native lintinhoud, RV weer de slanke balk
   await page.click('#tablist [role="tab"]:has-text("Start")');

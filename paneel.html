@@ -67,7 +67,9 @@
     <small>Alleen lokaal in Chrome opgeslagen (niet in de repo). Formaat: JSON. Wijzigingen werken direct in je Outlook-tabbladen.</small>
     <details data-sleutel="todo"><summary>To-Do borden</summary>
       <small>Adres per lijst: <code>{prefix}+{bord-id}-{lijst-id}@{domein}</code>, bijvoorbeeld
-        <code>{ "id": 18, "naam": "Werk", "lijsten": [{ "id": 62, "naam": "Backlog" }] }</code> in <code>borden</code>.</small>
+        <code>{ "id": 18, "naam": "Werk", "lijsten": [{ "id": 62, "naam": "Backlog" }] }</code> in <code>borden</code>.
+        Eigen linkjes: <code>{ "titel": "Inbox", "email": "todo+1-2@…" }</code> in <code>links</code> (ook te beheren
+        met het To-Do-icoon in de RV-balk).</small>
       <textarea spellcheck="false" rows="12"></textarea><pre class="voorbeeld" id="todo-voorbeeld"></pre></details>
     <details data-sleutel="templates"><summary>Templates</summary>
       <small>Variabelen: {naam} {voornaam} {achternaam} {email} {datum}. Nieuwe regel: \n.</small>
