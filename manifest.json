@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Outlook Web Tools",
+  "version": "0.1.0",
+  "description": "Schonere Outlook Web-interface met To-Do router, templates en snelle categorieën.",
+  "permissions": ["storage"],
+  "options_page": "options/options.html",
+  "action": {
+    "default_title": "Outlook Web Tools – instellingen"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://outlook.cloud.microsoft/*",
+        "https://outlook.office.com/*",
+        "https://outlook.live.com/*"
+      ],
+      "css": ["clean-ui.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://outlook.cloud.microsoft/*",
+        "https://outlook.office.com/*",
+        "https://outlook.live.com/*"
+      ],
+      "js": ["config.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

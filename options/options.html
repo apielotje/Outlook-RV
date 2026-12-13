@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Outlook Web Tools – instellingen</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Outlook Web Tools</h1>
+    <p class="intro">Instellingen worden lokaal opgeslagen (<code>chrome.storage.local</code>) en direct toegepast in open Outlook-tabbladen. Er worden geen mailgegevens opgeslagen.</p>
+
+    <section data-key="todo">
+      <h2>To-Do borden</h2>
+      <p>Adres per lijst: <code>{prefix}+{bord_id}-{lijst_id}@{domain}</code></p>
+      <textarea spellcheck="false" rows="16"></textarea>
+      <div class="preview" id="todo-preview"></div>
+    </section>
+
+    <section data-key="templates">
+      <h2>Templates</h2>
+      <p>Variabelen: <code>{naam}</code> <code>{voornaam}</code> <code>{achternaam}</code> <code>{email}</code> <code>{datum}</code>. Gebruik <code>\n</code> voor een nieuwe regel.</p>
+      <textarea spellcheck="false" rows="14"></textarea>
+    </section>
+
+    <section data-key="labels">
+      <h2>Labels (native categorieën)</h2>
+      <p>De naam moet exact overeenkomen met een bestaande categorie in Outlook.</p>
+      <textarea spellcheck="false" rows="8"></textarea>
+    </section>
+
+    <section data-key="hiddenSelectors">
+      <h2>Verborgen selectors</h2>
+      <p>Extra elementen om te verbergen. Gebruik <code>aria-label</code>, <code>role</code> of <code>data-app-section</code>, geen gegenereerde classes.</p>
+      <textarea spellcheck="false" rows="5"></textarea>
+    </section>
+
+    <section data-key="focusSelectors">
+      <h2>Focus-modus selectors</h2>
+      <p>Elementen die de focus-toggle (Alt+Shift+F) in- en uitklapt.</p>
+      <textarea spellcheck="false" rows="4"></textarea>
+    </section>
+
+    <section data-key="features">
+      <h2>Modules aan/uit</h2>
+      <textarea spellcheck="false" rows="8"></textarea>
+    </section>
+
+    <div class="actions">
+      <button id="save" type="button">Opslaan</button>
+      <button id="reset" type="button" class="secondary">Standaardwaarden herstellen</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </main>
+  <script src="../config.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

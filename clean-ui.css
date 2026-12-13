@@ -1,0 +1,144 @@
+/*
+ * Outlook Web Tools – clean-ui.css
+ *
+ * Wordt bij document_start geladen, dus elementen verdwijnen zonder flikkering.
+ * Gebruik ALLEEN stabiele selectors (aria-label, role, data-app-section, id).
+ * Nooit gegenereerde class-namen zoals .ms-Button-xyz of .fui-abc123.
+ *
+ * Uitbreiden: voeg een selector toe aan de lijst hieronder, of zet hem in
+ * "Verborgen selectors" op de opties-pagina (geen herlaad van de extensie nodig).
+ * Tip: in DevTools > Elements zie je de aria-label van een knop.
+ */
+
+/* ===== 1. Verberg-lijst (NL + EN labels) ===== */
+[aria-label="Premium"],
+[aria-label="Upgrade naar Microsoft 365"],
+[aria-label="Upgrade to Microsoft 365"],
+[aria-label="Meet Now"],
+[aria-label="Nu vergaderen"],
+[aria-label="Mijn dag"],
+[aria-label="My Day"],
+[data-app-section="ads"],
+#owaadbar,
+[data-testid="AdsContainer"] {
+  display: none !important;
+}
+
+/* ===== Focus-modus: body krijgt class .owt-focus via de toggle ===== */
+body.owt-focus [data-app-section="NavigationPane"],
+body.owt-focus #LeftRail {
+  display: none !important;
+}
+
+/* ===== Eigen geïnjecteerde elementen (prefix owt-) ===== */
+.owt-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 6px;
+  font: 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  flex-wrap: wrap;
+}
+
+.owt-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 12px/1 "Segoe UI", system-ui, sans-serif;
+  white-space: nowrap;
+}
+.owt-btn:hover { background: rgba(128, 128, 128, 0.12); }
+.owt-btn:focus-visible { outline: 2px solid #2b7cd3; outline-offset: 1px; }
+.owt-btn[aria-pressed="true"] { background: rgba(43, 124, 211, 0.15); border-color: #2b7cd3; }
+
+.owt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Dropdown (To-Do router) */
+.owt-dropdown { position: relative; display: inline-block; }
+.owt-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 100000;
+  min-width: 220px;
+  max-height: 360px;
+  overflow: auto;
+  margin-top: 4px;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
+}
+.owt-menu[hidden] { display: none; }
+.owt-menu-group {
+  padding: 6px 12px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+.owt-menu-item {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 6px 12px 6px 20px;
+  cursor: pointer;
+}
+.owt-menu-item:hover,
+.owt-menu-item:focus-visible { background: rgba(128, 128, 128, 0.15); }
+
+/* Filterbalk boven de berichtenlijst */
+#owt-filterbar {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  font: 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  flex-wrap: wrap;
+}
+
+/* Template-selector in het opstelvenster */
+.owt-template-select {
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: transparent;
+  color: inherit;
+  font: 12px "Segoe UI", system-ui, sans-serif;
+}
+.owt-template-select option { color: CanvasText; background: Canvas; }
+
+/* Toast-melding */
+#owt-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100001;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #fff;
+  font: 13px "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  transition: opacity 0.2s;
+}
+#owt-toast[hidden] { display: none; }
