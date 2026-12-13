@@ -33,7 +33,26 @@ Ext.register({
     if (typeof Hulp.rvbalk !== 'function' || typeof Hulp.sectie !== 'function') return;
     const balk = Hulp.rvbalk();
     if (!balk) return;
-    Hulp.sectie(balk, 'templates', (s) => s.append(Hulp.knop('📝 Templates', 'Template kiezen en invoegen', () => this.modal(Ext))));
+    Hulp.sectie(balk, 'templates', (s) => {
+      const knop = Hulp.el('button', { class: 'owt-btn owt-icoon-knop owt-templates-knop', type: 'button',
+        title: 'Templates kiezen en beheren', 'aria-label': 'Templates' });
+      knop.append(this.icoon());
+      knop.addEventListener('click', () => this.modal(Ext));
+      s.append(knop);
+    });
+  },
+  /* Wit lijnicoon (document met tekstregels), 16 px; stroke = currentColor, kleur zet stijl.css. */
+  icoon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 16 16', width: '16', height: '16', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+    for (const d of ['M4 1.75h5.5L12.5 4.75v9.5H4z', 'M9.5 1.75v3h3', 'M6.25 8h4', 'M6.25 10.5h4', 'M6.25 5.5h1.5']) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.append(p);
+    }
+    return svg;
   },
   /* Modal: template kiezen (klik op de naam), aanmaken, bewerken en verwijderen. Opslaan gaat naar
    * chrome.storage.local `gegevens.templates`; kern.js draait de modules dan opnieuw en background.js werkt het

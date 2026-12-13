@@ -342,7 +342,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 
   // Templates vanuit de RV-balk: modal, [naam] wordt de ontvanger
-  check(await page.locator('#owt-rv-balk .owt-sec-templates').count() === 1, 'Templates-knop staat in de RV-balk');
+  check(await page.evaluate(() => { const s = document.querySelector('#owt-rv-balk .owt-sec-templates svg'); return !!s && getComputedStyle(s).stroke === 'rgb(255, 255, 255)' && !s.closest('button').textContent.trim(); }), 'Templates-knop staat in de RV-balk als wit SVG-icoon');
   await page.click('.owt-sec-templates .owt-btn');
   check(await page.evaluate(() => !!document.querySelector('.owt-modal')), 'Templates: modal opent');
   await page.click('.owt-modal .owt-modal-item:has-text("Naam")');

@@ -275,3 +275,7 @@ html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-
 }
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }
 html[data-owt-focus] .owt-focus-account-inhoud { display: none !important; }
+
+/* Templates-knop in de RV-balk: strak wit lijnicoon (SVG, stroke = currentColor). */
+.owt-templates-knop { color: #fff !important; }
+.owt-templates-knop svg { display: block; }
