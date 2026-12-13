@@ -94,7 +94,7 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 .owt-kopbalk .owt-sec-todo { order: 2; }
 .owt-kopbalk .owt-sec-deeplink { order: 3; }
 .owt-sec-nieuw { order: 0; margin-right: 8px; }
-.owt-sec-focus { order: 1; } .owt-sec-todo-beheer { order: 2; } .owt-sec-instellingen { order: 3; margin-left: auto; }
+.owt-sec-focus { order: 1; } .owt-sec-templates { order: 2; } .owt-sec-todo-beheer { order: 3; } .owt-sec-instellingen { order: 4; margin-left: auto; }
 
 .owt-btn {
   all: unset;
@@ -190,6 +190,26 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
   background: transparent; color: inherit; font: 12px "Segoe UI", system-ui, sans-serif;
 }
 .owt-template-select option { color: CanvasText; background: Canvas; }
+
+/* Modal met templates (knop in de RV-balk) */
+.owt-modal {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .35);
+}
+.owt-modal-dialoog {
+  width: min(420px, 90vw); max-height: 80vh; overflow: auto;
+  padding: 12px; border-radius: 8px;
+  background: var(--colorNeutralBackground1, Canvas); color: var(--colorNeutralForeground1, CanvasText);
+  border: 1px solid var(--colorNeutralStroke1, rgba(128, 128, 128, .3));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
+}
+.owt-modal-kop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.owt-modal-sluit { all: unset; cursor: pointer; padding: 0 6px; font-size: 18px; line-height: 1; }
+.owt-modal-hint { opacity: .7; margin-bottom: 8px; }
+.owt-modal-lijst { display: flex; flex-direction: column; gap: 4px; }
+.owt-modal-item { width: 100%; height: auto; padding: 8px 10px; justify-content: flex-start; text-align: left; }
 
 #owt-toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2147483000;

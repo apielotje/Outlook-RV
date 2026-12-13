@@ -207,6 +207,10 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     },
     // Oude opgeslagen focusSelectors: die mogen de mappenlijst en app-balk niet meer verbergen.
     focusSelectors: ['[data-app-section="NavigationPane"]', '#LeftRail'],
+    templates: [
+      { naam: 'Standaard', tekst: 'Beste {voornaam},\n\nBedankt voor je bericht.' },
+      { naam: 'Naam', tekst: 'Hoi [naam],' },
+    ],
   } }));
 
   // ---------- Outlook ----------
@@ -333,6 +337,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.selectOption('.owt-templatebalk select', '0');
   const body = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
+
+  // Templates vanuit de RV-balk: modal, [naam] wordt de ontvanger
+  check(await page.locator('#owt-rv-balk .owt-sec-templates').count() === 1, 'Templates-knop staat in de RV-balk');
+  await page.click('.owt-sec-templates .owt-btn');
+  check(await page.evaluate(() => !!document.querySelector('.owt-modal')), 'Templates: modal opent');
+  await page.click('.owt-modal .owt-modal-item:has-text("Naam")');
+  await page.waitForTimeout(200);
+  const body2 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
+  check(body2.startsWith('Hoi Jan de Vries,'), `Templates: [naam] wordt de geadresseerde (${body2.slice(0, 30)}…)`);
+  check(await page.evaluate(() => !document.querySelector('.owt-modal')), 'Templates: modal sluit na kiezen');
 
   // To-Do router: kiest een lijst, vult Aan + deeplink/labels, verstuurt en archiveert
   await page.click('.owt-sec-todo .owt-btn');

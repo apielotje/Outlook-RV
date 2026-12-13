@@ -11,6 +11,7 @@ Ext.register({
   plaats(Ext) {
     const { L, aria, zichtbaar, el } = Hulp;
     const lijst = Ext.gegevens.templates || [];
+    this.plaatsRv(Ext);
     if (!lijst.length) return;
     for (const veld of [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)) {
       const ouder = veld.parentElement;
@@ -27,6 +28,52 @@ Ext.register({
       });
       ouder.insertBefore(el('div', { class: 'owt-bar owt-templatebalk' }, [kies]), veld);
     }
+  },
+
+  /* Knop in de RV-balk: opent een modal met de templates. */
+  plaatsRv(Ext) {
+    const balk = Hulp.rvbalk();
+    if (!balk) return;
+    Hulp.sectie(balk, 'templates', (s) => s.append(Hulp.knop('📝 Templates', 'Template kiezen en invoegen', () => this.modal(Ext))));
+  },
+  modal(Ext) {
+    const { el } = Hulp;
+    const overlay = el('div', { class: 'owt-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Templates' });
+    const dialoog = el('div', { class: 'owt-modal-dialoog' });
+    const sluit = () => { overlay.remove(); document.removeEventListener('keydown', toets); };
+    const toets = (e) => { if (e.key === 'Escape') sluit(); };
+    const kop = el('div', { class: 'owt-modal-kop' }, [
+      el('strong', { text: 'Templates' }),
+      el('button', { class: 'owt-modal-sluit', type: 'button', 'aria-label': 'Sluiten', text: '×', onclick: sluit }),
+    ]);
+    const lijst = el('div', { class: 'owt-modal-lijst' });
+    const templates = Ext.gegevens.templates || [];
+    if (!templates.length) lijst.append(el('div', { class: 'owt-menu-leeg', text: 'Nog geen templates. Voeg ze toe in het zijpaneel (Gegevens).' }));
+    for (const t of templates) {
+      lijst.append(el('button', {
+        class: 'owt-btn owt-modal-item', type: 'button', text: t.naam,
+        onclick: () => { this.kies(Ext, t); sluit(); },
+      }));
+    }
+    dialoog.append(kop, el('div', { class: 'owt-modal-hint', text: '[naam] vult de naam van de eerste ontvanger in.' }), lijst);
+    overlay.append(dialoog);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) sluit(); });
+    document.addEventListener('keydown', toets);
+    document.body.append(overlay);
+    lijst.querySelector('button')?.focus();
+  },
+  async kies(Ext, template) {
+    const { L, aria, zichtbaar, wachtOp, eerste, melding } = Hulp;
+    let veld = [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null;
+    if (!veld) {   // nog geen opstelvenster: nieuw bericht starten
+      const nieuw = eerste(document, 'button[aria-label="Nieuw"], button[aria-label="New"]');
+      if (nieuw) {
+        nieuw.click();
+        veld = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
+      }
+    }
+    if (!veld) { melding('Open eerst een nieuw bericht.'); return; }
+    this.invoegen(veld, template);
   },
 
   /* "Jan de Vries <jan@x.nl>", "Vries, Jan de" of alleen een adres -> { naam, voornaam, achternaam, email } */
@@ -55,7 +102,10 @@ Ext.register({
   invoegen(veld, template) {
     const root = veld.closest('[role="main"], [role="dialog"], form') || document;
     const vars = { ...this.eersteOntvanger(root), datum: new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) };
-    const tekst = template.tekst.replace(/\{(\w+)\}/g, (alles, k) => (k in vars && vars[k] ? vars[k] : alles));
+    const tekst = template.tekst.replace(/\{(\w+)\}|\[(\w+)\]/g, (alles, a, b) => {
+      const k = a || b;
+      return k in vars && vars[k] ? vars[k] : alles;
+    });
     const html = tekst.split('\n').map((r) => r.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)).join('<br>');
     veld.focus();
     const sel = getSelection();
@@ -65,9 +115,9 @@ Ext.register({
     sel.removeAllRanges();
     sel.addRange(r);
     document.execCommand('insertHTML', false, `${html}<br>`);
-    if (/\{\w+\}/.test(tekst)) Hulp.melding('Let op: niet alle variabelen konden worden ingevuld.');
+    if (/\{\w+\}|\[\w+\]/.test(tekst)) Hulp.melding('Let op: niet alle variabelen konden worden ingevuld.');
   },
 
   opruimen() { document.querySelectorAll('.owt-templatebalk').forEach((n) => n.remove()); },
-  destroy() { this._stop?.(); this.opruimen(); },
+  destroy() { this._stop?.(); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
 });

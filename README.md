@@ -28,7 +28,7 @@ boven de geopende mail.
 | To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, verstuurt direct en archiveert het origineel | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |
-| Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
+| Templates | Knop 📝 Templates in de RV-balk opent een modal; ook een keuzelijst boven het berichtveld. Variabelen: `{naam}`/`[naam]` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
 Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in
 Chrome, niet in deze openbare repo.

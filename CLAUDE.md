@@ -54,8 +54,10 @@ zelf bijwerken vanaf deze openbare repo.
   keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de categorieën maximaal één keer per
   dag uit dat menu (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen
   knoppen en kleuren.
-- `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
-  ontvanger uit de pil in de groep van Aan; tekst met insertHTML bovenaan (citaat blijft eronder).
+- `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates; daarnaast staat er een
+  `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
+  groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
+  bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.
