@@ -59,7 +59,9 @@ zelf bijwerken vanaf deze openbare repo.
   keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de labels bij elke paginalading uit
   Favorieten in de mappenlijst (`leesFavorieten`: treeitems met `[data-icon-name="TagIconBundle"]` tussen de eerste
   kopregel `aria-level="1"` en de volgende; DOM-volgorde = schermvolgorde; kleur = laatste icoonlaag), alleen namen en
-  kleuren, lokaal in `gegevens.outlookCategorieen` (`outlookCategorieenBron: 'favorieten'`). Geen ↻-knop meer. Staan er
+  kleuren, lokaal in `gegevens.outlookCategorieen` (`outlookCategorieenBron: 'favorieten'`). Opgeslagen lijst wordt meteen gebruikt; opnieuw opgeslagen alleen als Favorieten anders is
+  (versleept/verwijderd) en dat na 1 s nog zo is (geen half getekende lijst). Rand van een pil = labelkleur op 40%
+  (`--owt-kleur`). Geen ↻-knop meer. Staan er
   geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Gegevens > labels blijft voor eigen
   knoppen en kleuren (die staan vooraan).
 - `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een

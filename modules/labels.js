@@ -46,19 +46,37 @@ Ext.register({
     if (koppen.length) this.misschienInlezen(Ext);
   },
 
-  /* Bij elke paginalading: de labels uit Favorieten in de mappenlijst (treeitems met het tag-icoon
+  /* Opgeslagen labels (lokaal) worden meteen gebruikt; de labels uit Favorieten in de mappenlijst (treeitems met het tag-icoon
    * i[data-icon-name="TagIconBundle"], gemeten 2026-12-13; DOM-volgorde = schermvolgorde), in die volgorde en met de lichte kleur van hun icoon.
    * Geen menu nodig; alleen namen en kleuren, lokaal in chrome.storage. Alleen opslaan als er iets veranderd is. */
   leesFavorieten(Ext) {
-    if (this._favGelezen) return;
+    const lijst = this.favorieten();
+    if (!lijst) return;
+    this._favGezien = true;
+    const sleutel = (l) => l.map((c) => c.naam + '=' + c.kleur).join('|');
+    const oud = Ext.gegevens.outlookCategorieen || [];
+    if (sleutel(oud) === sleutel(lijst) && Ext.gegevens.outlookCategorieenBron === 'favorieten') { clearTimeout(this._favTimer); return; }
+    // Anders dan opgeslagen (eerste keer, versleept of verwijderd): na 1 s nog eens kijken, pas dan opslaan. Zo wordt
+    // een half getekende mappenlijst (tijdens laden of slepen) niet bewaard.
+    clearTimeout(this._favTimer);
+    this._favTimer = setTimeout(() => {
+      const nu = this.favorieten();
+      if (!nu || sleutel(nu) !== sleutel(lijst)) return;
+      chrome.storage.local.get('gegevens').then(({ gegevens }) => chrome.storage.local.set({ gegevens: {
+        ...(gegevens || {}), outlookCategorieen: nu, outlookCategorieenBron: 'favorieten', outlookCategorieenTijd: Date.now(),
+      } })).catch(() => {});
+    }, 1000);
+  },
+
+  /* De labels in het blok Favorieten, of null als die (nog) niet getekend zijn. */
+  favorieten() {
     // Alleen het eerste blok (Favorieten): de treeitems na de eerste kopregel (aria-level 1) tot de volgende.
     const alle = [...document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"]')];
     const kop = alle.findIndex((i) => i.getAttribute('aria-level') === '1');
-    if (kop < 0) return;
+    if (kop < 0) return null;
     const eind = alle.findIndex((i, n) => n > kop && i.getAttribute('aria-level') === '1');
     const items = alle.slice(kop + 1, eind < 0 ? undefined : eind).filter((i) => i.querySelector('[data-icon-name="TagIconBundle"]'));
-    if (!items.length) return;
-    this._favGelezen = true;
+    if (!items.length) return null;
     const lijst = [];
     const gezien = new Set();
     for (const item of items) {
@@ -70,13 +88,7 @@ Ext.register({
       const kleur = lagen.length ? getComputedStyle(lagen[lagen.length - 1]).color : '';
       lijst.push({ naam, kleur });
     }
-    if (!lijst.length) return;
-    const oud = Ext.gegevens.outlookCategorieen || [];
-    const zelfde = oud.length === lijst.length && oud.every((c, i) => c.naam === lijst[i].naam && c.kleur === lijst[i].kleur);
-    if (zelfde && Ext.gegevens.outlookCategorieenBron === 'favorieten') return;
-    chrome.storage.local.get('gegevens').then(({ gegevens }) => chrome.storage.local.set({ gegevens: {
-      ...(gegevens || {}), outlookCategorieen: lijst, outlookCategorieenBron: 'favorieten', outlookCategorieenTijd: Date.now(),
-    } })).catch(() => { this._favGelezen = false; });
+    return lijst.length ? lijst : null;
   },
 
   /* Welke categorieën staan nu echt op de mail: de naam in de native pillen (ook als die verborgen zijn). Geeft ook
@@ -131,6 +143,8 @@ Ext.register({
       if (b.getAttribute('aria-pressed') !== String(aan)) b.setAttribute('aria-pressed', String(aan));
       if (b.style.backgroundColor !== bg && b.style.background !== bg) b.style.background = bg;
       if (b.style.color !== fg) b.style.color = fg;
+      const rand = l?.kleur || kleur?.bg || '';
+      if (b.style.getPropertyValue('--owt-kleur') !== rand) { if (rand) b.style.setProperty('--owt-kleur', rand); else b.style.removeProperty('--owt-kleur'); }
       const t = aan ? `"${naam}" weghalen` : `"${naam}" toewijzen`;
       if (b.title !== t) b.title = t;
     }
@@ -153,7 +167,7 @@ Ext.register({
 
   /* Terugval als er geen labels bij Favorieten staan: het menu Categoriseren inlezen, hooguit één keer per dag. */
   misschienInlezen(Ext) {
-    if (this._bezig || this._geprobeerd || this._favGelezen || Ext.gegevens.outlookCategorieenBron === 'favorieten') return;
+    if (this._bezig || this._geprobeerd || this._favGezien || Ext.gegevens.outlookCategorieenBron === 'favorieten') return;
     const oud = Number(Ext.gegevens.outlookCategorieenTijd || 0);
     if (Date.now() - oud < 24 * 60 * 60 * 1000) return;
     this.haalCategorieen();
@@ -252,6 +266,7 @@ Ext.register({
   },
   destroy() {
     this._stop?.();
+    clearTimeout(this._favTimer);
     Hulp.weg('labels');
     document.querySelectorAll('.owt-kopbalk').forEach((n) => { if (!n.children.length) n.remove(); });
     document.querySelectorAll('.owt-kop').forEach((n) => n.classList.remove('owt-kop'));

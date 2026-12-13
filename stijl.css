@@ -196,7 +196,10 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
   border: 1px solid var(--colorNeutralStroke2, rgba(128, 128, 128, .35));
   opacity: .75;
 }
-.owt-pil[aria-pressed="true"] { border-color: transparent; opacity: 1; }
+/* Rand: een heel lichte versie van de labelkleur (--owt-kleur = lichte icoonkleur uit Favorieten). */
+.owt-pil[style*="--owt-kleur"] { border-color: color-mix(in srgb, var(--owt-kleur) 40%, transparent); }
+.owt-pil[aria-pressed="true"] { opacity: 1; }
+.owt-pil[aria-pressed="true"]:not([style*="--owt-kleur"]) { border-color: transparent; }
 .owt-pil:hover { opacity: 1; filter: brightness(1.15); }
 .owt-pil:focus-visible { outline: 2px solid #2b7cd3; outline-offset: 1px; }
 .owt-kopbalk .owt-btn { height: 20px; padding: 0 6px; }

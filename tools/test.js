@@ -340,6 +340,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.evaluate(() => document.documentElement.hasAttribute('data-owt-rv')), 'RV-tab weer aan');
 
   // Labels: bij het laden uit Favorieten (volgorde LD, SOB, Project; het menu heeft SOB, LD, Project), niet daarbuiten
+  await page.evaluate(() => { window.__sobHtml = document.getElementById('folder-label-sob').outerHTML; });
   await page.waitForFunction(() => document.querySelector('.owt-kopbalk .owt-pil[data-naam="Project"]'), null, { timeout: 5000 }).catch(() => {});
   const favStaat = await page.evaluate(() => {
     const pillen = [...document.querySelectorAll('.owt-kopbalk .owt-pil')].map((b) => b.dataset.naam);
@@ -348,6 +349,26 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   });
   check(favStaat.ld === 0 && favStaat.sob === 1 && favStaat.project && !favStaat.buiten && !favStaat.herlaad,
     `labels: uit Favorieten in die volgorde, niets van buiten Favorieten, geen ↻-knop (${favStaat.pillen.join(',')})`);
+  check(await page.evaluate(() => {
+    const sob = document.querySelector('.owt-pil[data-naam="SOB"]');
+    return getComputedStyle(sob).borderTopColor;
+  }).then((c) => /rgba?\(88, 211, 219, 0\.4\)|color\(srgb 0\.34\d* 0\.82\d* 0\.85\d* \/ 0\.4\)/.test(c)),
+    `labels: rand van de pil is een lichte versie van de labelkleur (${await page.evaluate(() => getComputedStyle(document.querySelector('.owt-pil[data-naam="SOB"]')).borderTopColor)})`);
+  // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen
+  const pillenNa = async (fn, verwacht) => {
+    await page.evaluate(fn);
+    await page.waitForFunction((v) => [...document.querySelectorAll('.owt-kopbalk .owt-pil')].map((b) => b.dataset.naam).join(',') === v, verwacht, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => [...document.querySelectorAll('.owt-kopbalk .owt-pil')].map((b) => b.dataset.naam).join(','));
+  };
+  const naSlepen = await pillenNa(() => { const p = document.getElementById('folder-label-project'); document.getElementById('folder-label').before(p); }, 'Project,LD,SOB');
+  check(naSlepen === 'Project,LD,SOB', `labels: na slepen in Favorieten nieuwe volgorde opgeslagen (${naSlepen})`);
+  const naWeg = await pillenNa(() => document.getElementById('folder-label-sob').remove(), 'Project,LD');
+  check(naWeg === 'Project,LD', `labels: label uit Favorieten verwijderd = pil weg (${naWeg})`);
+  // Terug zoals het was, voor de tests hierna
+  await pillenNa(() => {
+    const sob = document.createElement('div'); sob.innerHTML = window.__sobHtml; document.getElementById('folder-label').after(sob.firstElementChild);
+    document.getElementById('folder-label-sob').after(document.getElementById('folder-label-project'));
+  }, 'LD,SOB,Project');
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'),
     'labels: menu Categoriseren daarna weer dicht');
   check(await page.locator('.owt-kopbalk .owt-pil').count() >= 3, `labels: pillen voor eigen labels én Outlook-categorieën (${await page.locator('.owt-kopbalk .owt-pil').allTextContents()})`);
