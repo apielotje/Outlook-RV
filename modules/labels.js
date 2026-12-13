@@ -5,6 +5,8 @@
 Ext.register({
   id: 'labels',
   init(Ext) {
+    this._klikFav = (e) => this.favorietKlik(e);
+    window.addEventListener('click', this._klikFav, true);
     this._stop = Ext.volg(() => this.plaats(Ext));
     Ext.klaar(() => this.plaats(Ext));
   },
@@ -66,6 +68,50 @@ Ext.register({
         ...(gegevens || {}), outlookCategorieen: nu, outlookCategorieenBron: 'favorieten', outlookCategorieenTijd: Date.now(),
       } })).catch(() => {});
     }, 1000);
+  },
+
+  /* Klik op een label in Favorieten: niet de categoriemap van Outlook openen (die toont alle mappen), maar zoeken op
+   * die categorie in de map waar je zat. Zoekbereik: #searchScopeButtonId > menuitemradio "Huidige map" (gemeten
+   * 2026-12-13; de gebruiker heeft bevestigd dat dat in de open map zoekt). Vangt de klik in de capture-fase op window,
+   * vóór React. */
+  favorietKlik(e) {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const item = e.target.closest?.('[data-app-section="NavigationPane"] [role="treeitem"]');
+    if (!item || !item.querySelector('[data-icon-name="TagIconBundle"]')) return;
+    const alle = [...document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"]')];
+    const kop = alle.findIndex((i) => i.getAttribute('aria-level') === '1');
+    const eind = alle.findIndex((i, n) => n > kop && i.getAttribute('aria-level') === '1');
+    const n = alle.indexOf(item);
+    if (kop < 0 || n <= kop || (eind >= 0 && n >= eind)) return;
+    const naam = ((item.querySelector(':scope > span') || item).textContent || '')
+      .replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+    if (!naam) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.zoekInMap(naam);
+  },
+
+  async zoekInMap(naam) {
+    const { wachtOp, slaap, zetWaarde, toets, melding } = Hulp;
+    const veld = document.getElementById('topSearchInput');
+    if (!veld) { melding('Zoekbalk niet gevonden.'); return; }
+    veld.focus();
+    veld.click();
+    const bereik = await wachtOp(() => document.getElementById('searchScopeButtonId'), 1500);
+    if (bereik) {
+      if (!/^(Huidige map|Current folder)$/i.test(bereik.innerText.trim())) {
+        bereik.click();
+        const keuze = await wachtOp(() => [...document.querySelectorAll('[role="menuitemradio"]')]
+          .find((o) => /^(Huidige map|Current folder)$/i.test(o.innerText.trim())), 1500);
+        if (keuze) keuze.click();
+        else { toets(document.activeElement || document.body, 'Escape'); melding('Keuze "Huidige map" niet gevonden; zoekt in de standaardmap.'); }
+        await slaap(150);
+      }
+    }
+    veld.focus();
+    zetWaarde(veld, `category:"${naam}"`);
+    await slaap(50);
+    toets(veld, 'Enter');
   },
 
   /* De labels in het blok Favorieten, of null als die (nog) niet getekend zijn. */
@@ -266,6 +312,7 @@ Ext.register({
   },
   destroy() {
     this._stop?.();
+    window.removeEventListener('click', this._klikFav, true);
     clearTimeout(this._favTimer);
     Hulp.weg('labels');
     document.querySelectorAll('.owt-kopbalk').forEach((n) => { if (!n.children.length) n.remove(); });

@@ -67,7 +67,24 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       </div></div></div>
     </div>
   </div>
-  <div id="OwaTitleBar"><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
+  <div id="OwaTitleBar"><button id="searchScopeButtonId" type="button" style="display:none">sjablonen</button><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
+  <script>
+    // Zoals gemeten: bij focus verschijnt het zoekbereik met de mapnaam; menu Alle mappen / Huidige map / Submappen.
+    window.zoekLog = [];
+    document.getElementById('topSearchInput').addEventListener('focus', () => { document.getElementById('searchScopeButtonId').style.display = ''; });
+    document.getElementById('topSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') zoekLog.push(document.getElementById('searchScopeButtonId').textContent + '|' + e.target.value); });
+    document.getElementById('searchScopeButtonId').addEventListener('click', () => {
+      const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.id = 'bereikmenu';
+      for (const t of ['Alle mappen', 'Huidige map', 'Submappen']) {
+        const o = document.createElement('div'); o.setAttribute('role', 'menuitemradio'); o.textContent = t;
+        o.addEventListener('click', () => { document.getElementById('searchScopeButtonId').textContent = t; m.remove(); });
+        m.append(o);
+      }
+      document.body.append(m);
+    });
+    window.labelMapGeopend = 0;
+    document.addEventListener('click', (e) => { if (e.target.closest('#folder-label, #folder-label-sob, #folder-label-project')) labelMapGeopend++; });
+  </script>
   <div id="lijstgebied">
     <div data-app-section="MessageList"><div role="listbox" aria-label="Berichtenlijst">berichten</div></div>
     <div id="ReadingPaneContainerId"><div role="main" aria-label="Leesvenster">
@@ -358,6 +375,14 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(randStaat.sobAan === 'false' && /rgba?\(128, 128, 128, 0\.35\)|color\(srgb 0\.5\d* 0\.5\d* 0\.5\d* \/ 0\.35\)/.test(randStaat.sobGrijs)
     && randStaat.ldAan === 'true' && randStaat.ldRand !== randStaat.sobGrijs,
     `labels: niet-geselecteerd grijs, geselecteerd in labelkleur (SOB ${randStaat.sobGrijs}, LD ${randStaat.ldRand})`);
+  // Klik op een label in Favorieten: zoeken op die categorie in de huidige map, niet de categoriemap van Outlook openen
+  await page.click('#folder-label-sob > span');
+  await page.waitForFunction(() => zoekLog.length > 0, null, { timeout: 3000 }).catch(() => {});
+  const zoek = await page.evaluate(() => ({ log: zoekLog.join(';'), map: labelMapGeopend }));
+  check(zoek.log === 'Huidige map|category:"SOB"' && zoek.map === 0,
+    `labels: klik op label in Favorieten zoekt in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
+  await page.click('#folder-inbox > span');
+  check(await page.evaluate(() => labelMapGeopend === 0 && zoekLog.length === 1), 'labels: klik op een gewone map blijft gewoon werken');
   // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen
   const pillenNa = async (fn, verwacht) => {
     await page.evaluate(fn);
