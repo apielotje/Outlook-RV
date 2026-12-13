@@ -4,7 +4,7 @@
  * Ook verbergt de module de losse samenvat-knop en toont Beantwoorden, Allen beantwoorden en Doorsturen in de
  * berichtacties alleen hun icoon. */
 const SAMENVAT_KNOP = 'Maak een samenvatting van dit e-mailbericht';
-const ICOON = 'svg, img, [role="img"], [role="presentation"]';
+const ICOON = 'svg, img, [role="img"], [role="none"], [aria-hidden="true"], i';
 
 Ext.register({
   id: 'opschonen',

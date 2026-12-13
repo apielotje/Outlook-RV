@@ -41,7 +41,9 @@ Deeplink: https://outlook.cloud.microsoft/mail/deeplink/read/<ItemID>
 Labels: ["SOB","Project"]
 ```
 
-De labels komen uit de categorieën die op de originele mail staan. Daarna volgt de doorgestuurde mail.
+De labels komen uit de categorieën die op de originele mail staan. Daarna volgt de doorgestuurde mail. Staat er geen
+mail-ID in de URL, dan ontbreekt de `Deeplink:`-regel; de mail wordt dan wel verstuurd, maar niet automatisch
+gearchiveerd.
 
 ## Bijwerken
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan krijgt

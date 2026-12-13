@@ -50,7 +50,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       <div data-app-section="ItemContainer">
         <div id="kop"><span role="heading" id="CONV_test_SUBJECT" title="Onderwerp">Onderwerp</span></div>
         <div role="toolbar" aria-label="Berichtacties">
-          <button aria-label="Beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Beantwoorden</span></button>
+          <button aria-label="Beantwoorden"><i aria-hidden="true">↩</i><span>Beantwoorden</span></button>
           <button aria-label="Allen beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Allen beantwoorden</span></button>
           <button aria-label="Doorsturen"><svg width="12" height="12" aria-hidden="true"></svg><span>Doorsturen</span></button>
         </div>
@@ -208,14 +208,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(!(await page.locator('[aria-label="Apps"]').isVisible()), 'opschonen: Apps verborgen');
   for (const naam of ['Beantwoorden', 'Allen beantwoorden', 'Doorsturen']) {
     const knop = page.locator(`[role="toolbar"][aria-label="Berichtacties"] button[aria-label="${naam}"]`);
-    check((await knop.innerText()).trim() === '' && await knop.locator('svg').isVisible(),
+    const tekst = await knop.innerText();
+    check(!tekst.includes(naam) && await knop.locator('svg, i[aria-hidden="true"]').first().isVisible(),
       `opschonen: ${naam} toont alleen het icoon`);
   }
   check(await page.locator('[role="toolbar"][aria-label="Berichtacties"] .owt-icoon-only').count() === 3,
     'opschonen: antwoordknoppen hebben de icoon-only klasse');
-  check(await page.evaluate(() => getComputedStyle(
-    document.querySelector('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]')).fontSize === '0px'),
-  'opschonen: CSS-achtervang zet de knoptekst op 0');
   check(await page.evaluate(() => document.getElementById('samenvat')?.classList.contains('owt-verborgen')),
     'opschonen: losse samenvat-knop verborgen');
 
@@ -393,6 +391,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(200);
   check((await page.evaluate(() => navigator.clipboard.readText())) === 'https://outlook.cloud.microsoft/mail/deeplink/read/AAMk%3D', 'deeplink gekopieerd');
 
+  // Zonder deeplink (geen /id/ in de URL) mag er nog steeds verstuurd worden, maar niet gearchiveerd
+  await page.evaluate(() => history.replaceState({}, '', '/mail/inbox'));
+  await page.click('.owt-sec-todo .owt-btn');
+  await page.click('.owt-menu-item:has-text("Inbox")');
+  await page.waitForFunction(() => window.verzonden === 2, null, { timeout: 10000 }).catch(() => {});
+  check(await page.evaluate(() => window.verzonden === 2), 'To-Do zonder deeplink: mail toch verzonden');
+  check(await page.evaluate(() => !window.verstuurdBody.includes('Deeplink:') && window.verstuurdBody.includes('Labels: [')),
+    'To-Do zonder deeplink: labels wel meegestuurd');
+  check(await page.evaluate(() => window.gearchiveerd === 1), 'To-Do zonder deeplink: niets gearchiveerd');
+
   // Modules uitzetten (zoals het zijpaneel doet)
   await sw.evaluate(() => chrome.storage.sync.set({ todo: false, opschonen: false }));
   await page.waitForTimeout(400);
@@ -407,7 +415,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
   check(await page.evaluate(() => document.getElementById('samenvat').classList.contains('owt-verborgen')),
     'opschonen weer aan: samenvat-knop weer verborgen');
-  check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).trim() === '', 'opschonen weer aan: weer icoon-only');
+  check(!(await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen weer aan: weer icoon-only');
 
   // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad
   const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);

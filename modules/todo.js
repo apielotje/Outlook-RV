@@ -59,7 +59,6 @@ Ext.register({
     const link = deeplink();
     const id = mailId();
     const labels = categorieen();   // nog vóór het opstelvenster de kop vervangt
-    if (!link || !id) { melding('Geen deeplink gevonden; mail niet verzonden.'); return; }
     const knop = Hulp.doorsturenKnop();
     if (!knop) { melding('Open eerst een mail om door te sturen.'); return; }
     knop.click();
@@ -79,12 +78,14 @@ Ext.register({
     toets(aan, 'Enter'); // ontvanger bevestigen; geen ";" in het veld (dat gaf "Geen resultaat gevonden")
     await slaap(150);
 
-    /* Bovenaan de body de deeplink en de labels, in een vaste vorm voor de To-Do-parser. */
+    /* Bovenaan de body de deeplink (als die er is) en de labels, in een vaste vorm voor de To-Do-parser. */
     const body = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
     if (!body) { melding('Berichtveld niet gevonden; mail niet verzonden.'); return; }
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const html = `Deeplink: <a href="${esc(link)}">${esc(link)}</a><br>`
-      + `Labels: ${esc(JSON.stringify(labels))}<br><br>`;
+    const regels = [];
+    if (link) regels.push(`Deeplink: <a href="${esc(link)}">${esc(link)}</a>`);
+    regels.push(`Labels: ${esc(JSON.stringify(labels))}`);
+    const html = `${regels.join('<br>')}<br><br>`;
     body.focus();
     const sel = getSelection();
     const r = document.createRange();
@@ -113,7 +114,8 @@ Ext.register({
     }, 8000);
     if (!dicht) { melding('Verzenden lukte niet; controleer het opstelvenster.'); return; }
 
-    /* Alleen archiveren als we weer op dezelfde mail staan (voorkomt dat de volgende mail gearchiveerd wordt). */
+    /* Alleen archiveren als we een mail-ID hebben en weer op dezelfde mail staan. */
+    if (!id) { melding(`Mail verzonden naar ${adres} (geen deeplink; niet gearchiveerd).`); return; }
     const terug = await wachtOp(() => location.pathname.includes(id), 3000, 100);
     if (!terug) { melding(`Mail verzonden naar ${adres}; origineel niet automatisch gearchiveerd.`); return; }
     const archief = Hulp.archiefKnop();
