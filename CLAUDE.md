@@ -54,7 +54,7 @@ zelf bijwerken vanaf deze openbare repo.
   keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de categorieën maximaal één keer per
   dag uit dat menu (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen
   knoppen en kleuren.
-- `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates; daarnaast staat er een
+- `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
   bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.

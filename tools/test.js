@@ -332,9 +332,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
 
   // Templates in een vers doorstuurvenster
   await page.click('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]');
-  await page.locator('.owt-templatebalk select').waitFor({ timeout: 3000 }).catch(() => {});
-  check(await page.locator('.owt-templatebalk').count() === 1, 'templatekeuze boven het berichtveld');
-  await page.selectOption('.owt-templatebalk select', '0');
+  await page.locator('#opstellen [aria-label="Berichttekst"]').waitFor({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  check(await page.locator('.owt-templatebalk, .owt-template-select').count() === 0, 'geen keuzelijst boven het berichtveld (rechtermuisknop/RV-knop)');
+  await page.click('.owt-sec-templates .owt-btn');
+  await page.click('.owt-modal .owt-modal-item:has-text("Standaard")');
+  await page.waitForTimeout(200);
   const body = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 

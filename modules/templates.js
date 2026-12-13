@@ -1,6 +1,5 @@
-/* Templates: keuzelijst boven het berichtveld bij opstellen en beantwoorden. Vult variabelen in uit de eerste
- * ontvanger in het veld Aan (alleen in het geheugen, niets bewaard) en zet de tekst bovenaan het bericht.
- * Templates: Gegevens > templates. */
+/* Templates: plakken via de rechtermuisknop (Template plakken, op de cursor) en beheren/invoegen via de knop in de
+ * RV-balk. Vult variabelen in uit de eerste ontvanger in het veld Aan (alleen in het geheugen, niets bewaard). */
 Ext.register({
   id: 'templates',
   init(Ext) {
@@ -24,30 +23,11 @@ Ext.register({
     this.invoegen(veld, template, !!(hier && veld.contains(hier)));
   },
   update(Ext) { this.opruimen(); this.plaats(Ext); },
+  /* Geen keuzelijst meer boven het bericht (0.11.1): templates gaan via de rechtermuisknop of de RV-knop. */
   plaats(Ext) {
-    const { L, aria, zichtbaar, el } = Hulp;
-    const lijst = Ext.gegevens.templates || [];
-    if (lijst.length) {
-      for (const veld of [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)) {
-        const ouder = veld.parentElement;
-        if (!ouder || ouder.querySelector(':scope > .owt-templatebalk')) continue;
-        const kies = el('select', { class: 'owt-template-select', 'aria-label': 'Template invoegen' }, [
-          el('option', { value: '', text: '📝 Template…' }),
-          ...lijst.map((t, i) => el('option', { value: String(i), text: t.naam })),
-        ]);
-        kies.addEventListener('mousedown', (e) => e.stopPropagation());
-        kies.addEventListener('change', () => {
-          const t = (Ext.gegevens.templates || [])[Number(kies.value)];
-          kies.value = '';
-          if (t) this.invoegen(veld, t);
-        });
-        ouder.insertBefore(el('div', { class: 'owt-bar owt-templatebalk' }, [kies]), veld);
-      }
-    }
-    /* De RV-knop mag nooit de keuzelijst boven het bericht blokkeren. */
+    this.opruimen();
     try { this.plaatsRv(Ext); } catch (e) { console.warn('[Outlook RV] templateknop', e); }
   },
-
   /* Knop in de RV-balk: opent een modal met de templates. */
   plaatsRv(Ext) {
     if (typeof Hulp.rvbalk !== 'function' || typeof Hulp.sectie !== 'function') return;

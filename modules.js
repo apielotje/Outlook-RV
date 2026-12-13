@@ -16,7 +16,7 @@ globalThis.MODULES = [
   { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do naast de labels: vult Aan en de body (deeplink + labels), verstuurt direct en archiveert de originele mail', sleutel: 'todo' },
   { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
   { id: 'deeplink', groep: 'mail', naam: 'Deeplink kopiëren', uitleg: 'Knop 🔗 kopieert de directe link (alleen het mail-ID) naar de open mail', sleutel: 'deeplink' },
-  { id: 'templates', groep: 'opstellen', naam: 'Templates', uitleg: 'Keuzelijst boven het berichtveld; vult {naam}, {voornaam}, {achternaam}, {email} en {datum} in', sleutel: 'templates' },
+  { id: 'templates', groep: 'opstellen', naam: 'Templates', uitleg: 'Rechtermuisknop > Template plakken in het bericht, en knop 📝 Templates in de RV-balk om te kiezen en te beheren; vult {naam}, {voornaam}, {achternaam}, {email} en {datum} in', sleutel: 'templates' },
 ];
 
 /* Instellingen (chrome.storage.sync) met hun standaardwaarde. */
