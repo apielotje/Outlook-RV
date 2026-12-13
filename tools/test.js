@@ -348,6 +348,27 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(body2.startsWith('Hoi Jan de Vries,'), `Templates: [naam] wordt de geadresseerde (${body2.slice(0, 30)}…)`);
   check(await page.evaluate(() => !document.querySelector('.owt-modal')), 'Templates: modal sluit na kiezen');
 
+  // Templatebeheer in de modal: aanmaken, bewerken, verwijderen (opgeslagen in chrome.storage.local)
+  await page.click('.owt-sec-templates .owt-btn');
+  await page.click('.owt-modal-nieuw');
+  await page.fill('.owt-modal input[aria-label="Naam"]', 'Test');
+  await page.fill('.owt-modal textarea', 'Groet {voornaam}');
+  await page.click('.owt-modal-opslaan');
+  await page.waitForTimeout(200);
+  await page.click('.owt-modal [aria-label="Bewerk Test"]');
+  await page.fill('.owt-modal input[aria-label="Naam"]', 'Test2');
+  await page.click('.owt-modal-opslaan');
+  await page.waitForTimeout(200);
+  let opgeslagen = await sw.evaluate(async () => (await chrome.storage.local.get('gegevens')).gegevens.templates);
+  check(opgeslagen.length === 3 && opgeslagen[2].naam === 'Test2' && opgeslagen[2].tekst === 'Groet {voornaam}',
+    `templatebeheer: aanmaken en bewerken opgeslagen (${opgeslagen.map((t) => t.naam).join(', ')})`);
+  page.once('dialog', (d) => d.accept());
+  await page.click('.owt-modal [aria-label="Verwijder Test2"]');
+  await page.waitForTimeout(200);
+  opgeslagen = await sw.evaluate(async () => (await chrome.storage.local.get('gegevens')).gegevens.templates);
+  check(opgeslagen.length === 2 && await page.locator('.owt-modal [aria-label="Verwijder Test2"]').count() === 0, 'templatebeheer: verwijderen');
+  await page.keyboard.press('Escape');
+
   // Rechtermuisknop > Template plakken: menu-items in de achtergrond, plakken op de plek van de cursor
   check(await sw.evaluate(() => new Promise((ok) => chrome.contextMenus.update('owt-template-1', {}, () => ok(!chrome.runtime.lastError)))),
     'rechtermuisknop: menu "Template plakken" met de templates bestaat');

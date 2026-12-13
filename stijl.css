@@ -210,6 +210,14 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 .owt-modal-hint { opacity: .7; margin-bottom: 8px; }
 .owt-modal-lijst { display: flex; flex-direction: column; gap: 4px; }
 .owt-modal-item { width: 100%; height: auto; padding: 8px 10px; justify-content: flex-start; text-align: left; }
+/* Templatebeheer in de modal: rij = naam (invoegen) + bewerken + verwijderen; formulier met naam en tekst. */
+.owt-modal-rij { display: flex; gap: 4px; }
+.owt-modal-rij .owt-modal-item { flex: 1 1 auto; min-width: 0; }
+.owt-modal-actie { flex: 0 0 auto; height: auto; padding: 0 10px; }
+.owt-modal-nieuw { margin-top: 8px; width: 100%; justify-content: center; }
+.owt-modal-invoer { display: block; width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px 8px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; }
+.owt-modal-tekst { min-height: 160px; resize: vertical; }
+.owt-modal-knoppen { display: flex; justify-content: flex-end; gap: 6px; }
 
 #owt-toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2147483000;

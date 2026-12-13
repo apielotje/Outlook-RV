@@ -58,6 +58,8 @@ zelf bijwerken vanaf deze openbare repo.
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
   bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.
+  In de modal ook beheer: per template ✎ bewerken en 🗑 verwijderen, onderaan "+ Nieuw template" (formulier naam +
+  tekst); `bewaar()` schrijft `gegevens.templates` in chrome.storage.local.
   Rechtermuisknop in een tekstveld: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
   background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het
   tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
