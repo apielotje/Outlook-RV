@@ -389,8 +389,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.click('#folder-label-sob > span');
   await page.waitForFunction(() => zoekLog.length > 0, null, { timeout: 3000 }).catch(() => {});
   const zoek = await page.evaluate(() => ({ log: zoekLog.join(';'), map: labelMapGeopend }));
-  check(zoek.log === 'Huidige map|categorie-suggestie:SOB' && zoek.map === 0,
-    `labels: klik op label in Favorieten kiest de categorie-suggestie in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
+  check(zoek.log === 'Huidige map|category:"SOB"' && zoek.map === 0,
+    `labels: klik op label in Favorieten zoekt category:"…" in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
   await page.click('#folder-inbox > span');
   check(await page.evaluate(() => labelMapGeopend === 0 && zoekLog.length === 1), 'labels: klik op een gewone map blijft gewoon werken');
   // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen

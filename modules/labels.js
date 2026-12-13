@@ -108,13 +108,9 @@ Ext.register({
         await slaap(150);
       }
     }
-    // De labelnaam typen en Outlooks eigen suggestie "Suggestie voor categorie - <naam>" (tag-icoon) aanklikken; die
-    // wordt een filter in de zoekbalk. Komt de suggestie niet, dan als terugval category:"<naam>" zoeken.
+    // category:"<naam>" + Enter: meteen. (De categorie-suggestie aanklikken kan ook, maar wacht op de server en was
+    // merkbaar trager; 0.13.1.)
     veld.focus();
-    zetWaarde(veld, naam);
-    const sug = await wachtOp(() => [...document.querySelectorAll('[role="option"][id^="searchSuggestion"]')].find((o) =>
-      o.querySelector('[data-icon-name="TagIconBundle"]') && o.innerText.trim().toLowerCase() === naam.toLowerCase()), 2000);
-    if (sug) { sug.click(); return; }
     zetWaarde(veld, `category:"${naam}"`);
     await slaap(50);
     toets(veld, 'Enter');

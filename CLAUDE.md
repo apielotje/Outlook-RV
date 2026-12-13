@@ -63,8 +63,8 @@ zelf bijwerken vanaf deze openbare repo.
   (versleept/verwijderd) en dat na 1 s nog zo is (geen half getekende lijst). Rand van een pil = labelkleur op 40%
   (`--owt-kleur`). Geen ↻-knop meer.
   Klik op een label in Favorieten (`favorietKlik`, capture op window, vóór React): opent NIET de categoriemap van
-  Outlook (die toont alle mappen) maar typt de naam en klikt Outlooks suggestie `[id^=searchSuggestion]` met tag-icoon ("Suggestie voor categorie -
-  <naam>"; terugval `category:"<naam>"` + Enter), met zoekbereik `#searchScopeButtonId` > "Huidige map"
+  Outlook (die toont alle mappen) maar zoekt `category:"<naam>"` + Enter (sneller dan de categorie-suggestie aanklikken, die op de server
+  wacht), met zoekbereik `#searchScopeButtonId` > "Huidige map"
   (= de map waar je zat; door de gebruiker bevestigd). Ctrl/Shift-klik laat Outlook zijn gang gaan. Staan er
   geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Gegevens > labels blijft voor eigen
   knoppen en kleuren (die staan vooraan).
