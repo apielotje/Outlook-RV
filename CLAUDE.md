@@ -62,7 +62,9 @@ zelf bijwerken vanaf deze openbare repo.
   tekst); `bewaar()` schrijft `gegevens.templates` in chrome.storage.local.
   Outlook vangt de rechtsklik in het berichtveld zelf af (eigen menu: Emoji, Kopiëren, Knippen, Plakken, Plakopties,
   Handtekening), dus het Chrome-menu komt daar NIET. Daarom zet `rechtsklik()` een kopie van Outlooks item Plakken
-  als "Template plakken" in dat menu; klik = menu dicht (Escape) en `.owt-template-lijst` ernaast; plakken op de plek
+  als "Template plakken" in dat menu, met pijltje zoals Plakopties (kopie van dat item). Hover/klik opent een submenu
+  `.owt-template-sub` LOS onder body (kopie van omhulsel div[role=presentation] + menu + groep, zonder inhoud; binnen
+  het menu werd het afgesneden). Kiezen op mousedown (Outlook sluit zijn menu bij een klik ernaast), plakken op de plek
   van de rechtsklik (`caretRangeFromPoint`). `ontvanger()` haalt onzichtbare tekens en icoontekens uit de naampil.
   Daarnaast, voor andere tekstvelden: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
   background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het

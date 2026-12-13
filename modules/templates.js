@@ -35,47 +35,88 @@ Ext.register({
     if (menu.querySelector('.owt-template-plak')) return;
     const { L, aria } = Hulp;
     const plakken = menu.querySelector(aria('[role="menuitem"]', L.plakken || ['Plakken', 'Paste']));
-    /* Kopie van Outlooks eigen item (zelfde opmaak), met eigen tekst, icoon en klik. */
-    const item = plakken.cloneNode(true);
+    /* Zoals Plakopties: een item met pijltje dat bij hover of klik een submenu met de templates toont.
+     * Item en submenu zijn kopieën van Outlooks eigen elementen (zelfde opmaak, geen vaste gegenereerde classes).
+     */
+    const model = menu.querySelector('[role="menuitem"][aria-haspopup]') || plakken;
+    const item = model.cloneNode(true);
     item.classList.add('owt-template-plak');
-    item.removeAttribute('id');
-    item.removeAttribute('aria-disabled');
+    for (const a of ['id', 'aria-disabled', 'aria-expanded', 'aria-controls']) item.removeAttribute(a);
     item.setAttribute('aria-label', 'Template plakken');
-    const spans = item.querySelectorAll(':scope > span');
-    const tekst = spans[spans.length - 1];
-    if (tekst) tekst.textContent = 'Template plakken';
-    const icoonVak = spans.length > 1 ? spans[0] : null;
-    if (icoonVak) { const s = this.icoon(); s.classList.add('owt-template-plak-icoon'); icoonVak.replaceChildren(s); }
-    const kies = (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      const r = item.getBoundingClientRect();
+    item.setAttribute('aria-haspopup', 'menu');
+    item.setAttribute('aria-expanded', 'false');
+    const spans = [...item.querySelectorAll(':scope > span')];
+    const tekstVak = model === plakken ? spans[spans.length - 1] : spans[1];
+    if (tekstVak) tekstVak.textContent = 'Template plakken';
+    if (spans[0]) { const s = this.icoon(); s.classList.add('owt-template-plak-icoon'); spans[0].replaceChildren(s); }
+
+    /* Het submenu staat los naast het menu, zoals Outlooks eigen submenu van Plakopties (gemeten: een eigen
+     * div[role=presentation] onder body). Binnen het menu werd het afgesneden (schuifbalk). De opmaak zit op dat
+     * omhulsel (achtergrond, ronde hoeken, schaduw), dus we kopiëren omhulsel + menu + groep zonder inhoud.
+     * Kiezen gebeurt op mousedown: Outlook ziet een klik naast zijn menu als "erbuiten" en sluit dan. */
+    let sub = null;
+    let wacht = null;
+    const sluitSub = () => { sub?.remove(); sub = null; clearInterval(wacht); item.setAttribute('aria-expanded', 'false'); };
+    const sluitAlles = () => {
+      sluitSub();
       menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
-      this.kiesLijst(Ext, r.right, r.top);
     };
-    item.addEventListener('click', kies, true);
-    item.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') kies(ev); }, true);
-    plakken.after(item);
-  },
-  /* Kleine lijst met templates naast het menu; klik = plakken op de plek van de rechtsklik. */
-  kiesLijst(Ext, x, y) {
-    const { el } = Hulp;
-    document.querySelectorAll('.owt-template-lijst').forEach((n) => n.remove());
-    const lijst = el('div', { class: 'owt-menu owt-template-lijst', role: 'menu', 'aria-label': 'Templates' });
-    const sluit = () => { lijst.remove(); document.removeEventListener('mousedown', buiten, true); document.removeEventListener('keydown', toets, true); };
-    const buiten = (e) => { if (!lijst.contains(e.target)) sluit(); };
-    const toets = (e) => { if (e.key === 'Escape') sluit(); };
-    for (const t of Ext.gegevens.templates || []) {
-      lijst.append(el('button', { class: 'owt-menu-item', type: 'button', role: 'menuitem', text: t.naam,
-        onclick: () => { sluit(); this.plakOpPlek(t); } }));
+    const openSub = () => {
+      if (sub) return;
+      const ouder = menu.parentElement?.matches('[role="presentation"]') ? menu.parentElement : null;
+      const omhulsel = ouder ? ouder.cloneNode(false) : document.createElement('div');
+      const lijst = menu.cloneNode(false);
+      const groep = (menu.querySelector('[role="group"]') || menu).cloneNode(false);
+      for (const n of [omhulsel, lijst, groep]) { n.removeAttribute('id'); n.removeAttribute('style'); }
+      omhulsel.classList.add('owt-template-sub');
+      lijst.setAttribute('aria-label', 'Templates');
+      for (const t of Ext.gegevens.templates || []) {
+        const k = plakken.cloneNode(true);
+        k.classList.add('owt-template-keuze');
+        for (const a of ['id', 'aria-disabled']) k.removeAttribute(a);
+        k.setAttribute('aria-label', t.naam);
+        const ks = [...k.querySelectorAll(':scope > span')];
+        if (ks.length > 1) ks[0].replaceChildren();
+        ks[ks.length - 1].textContent = t.naam;
+        const kies = (ev) => { ev.preventDefault(); ev.stopPropagation(); sluitAlles(); this.plakOpPlek(t); };
+        k.addEventListener('mousedown', kies, true);
+        k.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') kies(ev);
+          else if (ev.key === 'ArrowLeft' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); sluitSub(); item.focus(); }
+          else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault(); ev.stopPropagation();
+            (ev.key === 'ArrowDown' ? k.nextElementSibling : k.previousElementSibling)?.focus();
+          }
+        }, true);
+        k.tabIndex = -1;
+        groep.append(k);
+      }
+      lijst.append(groep);
+      omhulsel.append(lijst);
+      const r = item.getBoundingClientRect();
+      omhulsel.style.cssText = 'position: fixed; inset: auto; transform: none; z-index: 1000000;';
+      document.body.append(omhulsel);
+      const h = omhulsel.getBoundingClientRect();
+      const links = r.right + h.width > innerWidth ? r.left - h.width : r.right;
+      omhulsel.style.left = `${Math.max(0, links)}px`;
+      omhulsel.style.top = `${Math.max(0, Math.min(r.top - 6, innerHeight - h.height - 4))}px`;
+      sub = omhulsel;
+      item.setAttribute('aria-expanded', 'true');
+      /* Gaat Outlooks menu dicht (Escape, klik ernaast), dan het submenu ook. */
+      wacht = setInterval(() => { if (!menu.isConnected || !menu.getClientRects().length) sluitSub(); }, 200);
+    };
+    item.addEventListener('pointerenter', openSub);
+    item.addEventListener('mousedown', (ev) => { ev.preventDefault(); ev.stopPropagation(); }, true);
+    item.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openSub(); }, true);
+    item.addEventListener('keydown', (ev) => {
+      if (['Enter', ' ', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); ev.stopPropagation(); openSub(); sub?.querySelector('[role="menuitem"]')?.focus(); }
+    }, true);
+    /* Naar een ander item van Outlook = submenu dicht, zoals bij Plakopties. */
+    for (const ander of menu.querySelectorAll('[role="menuitem"]')) {
+      if (ander !== item) ander.addEventListener('pointerenter', sluitSub);
     }
-    lijst.style.left = `${Math.min(x + 4, innerWidth - 220)}px`;
-    lijst.style.top = `${Math.min(y, innerHeight - 40 - 32 * lijst.children.length)}px`;
-    document.body.append(lijst);
-    setTimeout(() => { document.addEventListener('mousedown', buiten, true); document.addEventListener('keydown', toets, true); });
-    lijst.querySelector('button')?.focus();
-  },
-  plakOpPlek(template) {
+    plakken.after(item);
+  },  plakOpPlek(template) {
     const plek = this._plek;
     if (!plek?.veld?.isConnected) { this.plakBijCursor(template); return; }
     if (plek.range) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(plek.range); }
@@ -102,9 +143,9 @@ Ext.register({
     const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'templates', (s) => {
-      const knop = Hulp.el('button', { class: 'owt-btn owt-icoon-knop owt-templates-knop', type: 'button',
+      const knop = Hulp.el('button', { class: 'owt-btn owt-templates-knop', type: 'button',
         title: 'Templates kiezen en beheren', 'aria-label': 'Templates' });
-      knop.append(this.icoon());
+      knop.append(this.icoon(), Hulp.el('span', { text: 'Templates' }));
       knop.addEventListener('click', () => this.modal(Ext));
       s.append(knop);
     });
@@ -263,5 +304,5 @@ Ext.register({
   },
 
   opruimen() { document.querySelectorAll('.owt-templatebalk').forEach((n) => n.remove()); },
-  destroy() { this._stop?.(); if (this._plak) chrome.runtime.onMessage.removeListener(this._plak); if (this._rechts) document.removeEventListener('contextmenu', this._rechts, true); document.querySelectorAll('.owt-template-lijst, .owt-template-plak').forEach((n) => n.remove()); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
+  destroy() { this._stop?.(); if (this._plak) chrome.runtime.onMessage.removeListener(this._plak); if (this._rechts) document.removeEventListener('contextmenu', this._rechts, true); document.querySelectorAll('.owt-template-sub, .owt-template-plak').forEach((n) => n.remove()); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
 });

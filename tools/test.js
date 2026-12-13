@@ -80,11 +80,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       e.preventDefault();
       document.getElementById('olmenu')?.remove();
       const m = document.createElement('div');
-      m.id = 'olmenu'; m.setAttribute('role', 'menu');
-      m.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px;background:#333;color:#fff';
-      m.innerHTML = '<div role="group"><div role="menuitem" aria-label="Emoji"><span><i>&#xe001;</i></span><span>Emoji</span></div>'
-        + '<div role="menuitem" aria-label="Plakken"><span><i>&#xe002;</i></span><span>Plakken</span></div></div>';
+      m.id = 'olmenu'; m.setAttribute('role', 'presentation');
+      m.className = 'olpres';
+      if (!document.getElementById('olstijl')) document.head.insertAdjacentHTML('beforeend', '<style id="olstijl">.olpres{background:#333;color:#fff}</style>');
+      m.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px';
+      m.innerHTML = '<div role="menu"><div role="group"><div role="menuitem" aria-label="Emoji"><span><i>&#xe001;</i></span><span>Emoji</span></div>'
+        + '<div role="menuitem" aria-label="Plakken"><span><i>&#xe002;</i></span><span>Plakken</span></div>'
+        + '<div role="menuitem" aria-label="Plakopties" aria-haspopup="menu"><span></span><span>Plakopties</span><span><i>&#xe003;</i></span></div></div></div>';
       m.addEventListener('keydown', (k) => { if (k.key === 'Escape') m.remove(); });
+      // Zoals Outlook: mousedown naast het menu sluit het (pas na de mousedown-afhandeling van het doel).
+      setTimeout(() => document.addEventListener('mousedown', function weg(d) { if (!m.contains(d.target)) { setTimeout(() => m.remove()); document.removeEventListener('mousedown', weg); } }));
       document.body.append(m);
     });
     window.geklikt = [];
@@ -355,7 +360,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 
   // Templates vanuit de RV-balk: modal, [naam] wordt de ontvanger
-  check(await page.evaluate(() => { const s = document.querySelector('#owt-rv-balk .owt-sec-templates svg'); return !!s && getComputedStyle(s).stroke === 'rgb(255, 255, 255)' && !s.closest('button').textContent.trim(); }), 'Templates-knop staat in de RV-balk als wit SVG-icoon');
+  check(await page.evaluate(() => { const b = document.querySelector('#owt-rv-balk .owt-sec-templates .owt-btn'); return !!b && !!b.querySelector('svg') && /Templates/.test(b.textContent); }), 'Templates-knop staat met icoon én tekst in de RV-balk');
   await page.click('.owt-sec-templates .owt-btn');
   check(await page.evaluate(() => !!document.querySelector('.owt-modal')), 'Templates: modal opent');
   await page.click('.owt-modal .owt-modal-item:has-text("Naam")');
@@ -408,17 +413,22 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   const pb = await p.boundingBox();
   await page.mouse.click(pb.x + 2, pb.y + pb.height / 2, { button: 'right' });
   await page.locator('#olmenu .owt-template-plak').waitFor({ timeout: 2000 }).catch(() => {});
-  check(await page.evaluate(() => { const i = document.querySelector('#olmenu .owt-template-plak'); return !!i && i.innerText.trim() === 'Template plakken' && !!i.querySelector('svg') && i.previousElementSibling?.getAttribute('aria-label') === 'Plakken'; }),
-    'Outlook-rechtsklikmenu: "Template plakken" met icoon onder Plakken');
-  await page.click('#olmenu .owt-template-plak');
+  check(await page.evaluate(() => { const i = document.querySelector('#olmenu .owt-template-plak'); const sp = i?.querySelectorAll(':scope > span'); return !!i && sp[1]?.textContent.trim() === 'Template plakken' && !!i.querySelector('svg') && i.getAttribute('aria-haspopup') === 'menu' && sp.length === 3 && i.previousElementSibling?.getAttribute('aria-label') === 'Plakken'; }),
+    'Outlook-rechtsklikmenu: "Template plakken" met icoon en pijltje (zoals Plakopties) onder Plakken');
+  await page.hover('#olmenu .owt-template-plak');
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => !document.getElementById('olmenu') && document.querySelectorAll('.owt-template-lijst .owt-menu-item').length === 2),
-    'Outlook-rechtsklikmenu: menu dicht, lijst met templates open');
-  await page.click('.owt-template-lijst .owt-menu-item:has-text("Naam")');
+  check(await page.evaluate(() => { const s = document.querySelector('.owt-template-sub'); const i = document.querySelector('#olmenu .owt-template-plak').getBoundingClientRect(); const r = s?.getBoundingClientRect(); return !!s && !document.getElementById('olmenu').contains(s) && s.querySelectorAll('[role="menu"] [role="group"] .owt-template-keuze').length === 2 && Math.abs(r.left - i.right) < 2 && getComputedStyle(s).backgroundColor === 'rgb(51, 51, 51)'; }),
+    'Outlook-rechtsklikmenu: hover toont submenu met de templates rechts ernaast, in Outlooks opmaak');
+  await page.hover('#olmenu [aria-label="Plakken"]');
   await page.waitForTimeout(200);
+  check(await page.locator('.owt-template-sub').count() === 0, 'Outlook-rechtsklikmenu: submenu dicht bij een ander item');
+  await page.hover('#olmenu .owt-template-plak');
+  await page.waitForTimeout(200);
+  await page.click('.owt-template-sub .owt-template-keuze[aria-label="Naam"]');
+  await page.waitForTimeout(400);
   const body4 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerText();
-  check(/^a{0,2}Hoi Jan de Vries,/.test(body4) && body4.includes('bbbb') && (await page.locator('.owt-template-lijst').count()) === 0,
-    `Outlook-rechtsklikmenu: template op de plek van de rechtsklik (${body4.slice(0, 40)}…)`);
+  check(/^a{0,2}Hoi Jan de Vries,/.test(body4) && body4.includes('bbbb') && (await page.locator('.owt-template-sub, #olmenu').count()) === 0,
+    `Outlook-rechtsklikmenu: kiezen plakt op de plek van de rechtsklik en sluit alles (${body4.slice(0, 40)}…)`);
 
   // To-Do router: kiest een lijst, vult Aan + deeplink/labels, verstuurt en archiveert
   await page.click('.owt-sec-todo .owt-btn');

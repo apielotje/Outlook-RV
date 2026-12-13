@@ -276,9 +276,7 @@ html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }
 html[data-owt-focus] .owt-focus-account-inhoud { display: none !important; }
 
-/* Templates-knop in de RV-balk: strak wit lijnicoon (SVG, stroke = currentColor). */
-.owt-templates-knop { color: #fff !important; }
+/* Templates-knop in de RV-balk: lijnicoon (SVG, stroke = currentColor) met het woord ernaast. */
 .owt-templates-knop svg { display: block; }
 /* Template plakken in Outlooks eigen rechtsklikmenu (kopie van het item Plakken) en de lijst ernaast. */
 .owt-template-plak-icoon { width: 20px; height: 20px; }
-.owt-template-lijst { position: fixed; top: 0; left: 0; margin-top: 0; }
