@@ -33,10 +33,19 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       <button id="bestand" role="button">Bestand</button>
       <div id="afspraak"><button role="menuitem" aria-label="Afspraak, 09:00">Afspraak</button></div>
       <div id="tablist" role="tablist">
-        <button role="tab" aria-selected="true">Start</button>
-        <button role="tab" aria-selected="false">Weergeven</button>
-        <button role="tab" aria-selected="false">Help</button>
+        <button role="tab" class="oltab" aria-selected="true"><span>Start</span><span class="olvet">Start</span></button>
+        <button role="tab" class="oltab" aria-selected="false"><span>Weergeven</span><span class="olvet">Weergeven</span></button>
+        <button role="tab" class="oltab" aria-selected="false"><span>Help</span><span class="olvet">Help</span></button>
       </div>
+      <style>
+        /* Zoals Outlook (gemeten): TopBar lijnt op de basislijn uit; tab 27px, marge 2px; actief = streepje ::after. */
+        #TopBar { display: flex; align-items: baseline; }
+        #tablist { display: flex; }
+        .oltab { all: unset; position: relative; display: inline-flex; flex-direction: column; height: 27px; padding: 6px; margin: 2px; box-sizing: border-box; font: 14px/20px sans-serif; }
+        .oltab .olvet { visibility: hidden; height: 0; font-weight: 600; }
+        .oltab[aria-selected="true"] > span:first-child { font-weight: 600; }
+        .oltab[aria-selected="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; background: #479ef5; }
+      </style>
     </div>
     <div id="BottomBar">
       <div><div><div role="toolbar">
@@ -269,8 +278,14 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   }), '⚙ staat als laatste in de RV-balk');
   check(await page.evaluate(() => getComputedStyle(document.getElementById('outerRibbonContainer')).visibility === 'hidden'),
     'RV-tab verbergt de native lintinhoud');
-  check(await page.evaluate(() => [...document.querySelectorAll('#tablist [role="tab"]:not(#owt-rv-tab)')]
-    .every((t) => t.getAttribute('aria-selected') === 'false')), 'native tabs staan niet actief op de RV-tab');
+  check(await page.evaluate(() => {
+    const start = [...document.querySelectorAll('#tablist .oltab')][0];
+    const rv = document.getElementById('owt-rv-tab');
+    return start.getAttribute('aria-selected') === 'true'          // Outlooks eigen stand blijft (anders geen streepje meer)
+      && getComputedStyle(start, '::after').display === 'none'
+      && getComputedStyle(start.querySelector('span')).fontWeight === '400'
+      && Math.abs(rv.getBoundingClientRect().top - start.getBoundingClientRect().top) < 1;
+  }), `native tabs lijken niet actief op de RV-tab, aria-selected ongemoeid, RV op één lijn met Start (${await page.evaluate(() => Math.round(document.getElementById('owt-rv-tab').getBoundingClientRect().top) + '/' + Math.round(document.querySelector('#tablist .oltab').getBoundingClientRect().top))})`);
   check(await page.locator('#owt-rv-balk .owt-sec-nieuw').count() === 1, 'Nieuw-knop staat in de RV-balk');
   check(await page.evaluate(() => document.querySelector('#owt-rv-balk > .owt-sec')?.classList.contains('owt-sec-nieuw')),
     'Nieuw staat helemaal links in de RV-balk');

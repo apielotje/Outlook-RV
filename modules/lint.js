@@ -51,10 +51,8 @@ Ext.register({
     const aan = !!this._actief;
     if (this._ext.root.hasAttribute('data-owt-rv') !== aan) this._ext.root.toggleAttribute('data-owt-rv', aan);
     if (tab.getAttribute('aria-selected') !== String(aan)) tab.setAttribute('aria-selected', String(aan));
-    if (!aan) return;
-    for (const t of document.querySelectorAll('#tablist [role="tab"]')) {
-      if (t.id === 'owt-rv-tab') continue;
-      if (t.getAttribute('aria-selected') !== 'false') t.setAttribute('aria-selected', 'false');
-    }
+    /* Native tabs NIET op aria-selected="false" zetten: Outlook (React) weet dan niet dat het veranderd is, en een klik
+     * op de tab die al actief was (Start) zet hem niet terug: geen streepje meer (0.11.5). Hun actieve opmaak
+     * verbergt stijl.css zolang RV aan staat. */
   },
 });

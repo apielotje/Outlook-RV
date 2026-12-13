@@ -18,7 +18,9 @@ zelf bijwerken vanaf deze openbare repo.
   eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
 - `modules/lint.js` (niet in MODULES, altijd aan): eigen lint-tab "RV" vóór Start (`#tablist`), staat standaard aan;
   verbergt de native lintinhoud via `html[data-owt-rv]` en toont de slanke RV-balk. Een klik op een native tab zet
-  hem weer uit; op RV krijgen de native tabs `aria-selected="false"` en geen actieve styling (stijl.css).
+  hem weer uit. Op RV verbergt stijl.css de actieve opmaak van de native tabs; hun `aria-selected` NIET aanpassen
+  (dan zet een klik op de al actieve tab hem niet terug en is het streepje weg). RV-tab niet als flex-kolom: de tabrij
+  lijnt op de basislijn uit en zakt dan weg.
   Opmaak zoals Outlook (gemeten, zie docs/outlook-pagina.md "Lint"): tab 27px, streepje onder in
   `--colorCompoundBrandStroke`; balkknoppen 32px, 14px, hover `--colorSubtleBackgroundHover`, icoon 20px uit
   `Hulp.icoon(naam)` (lijn-SVG, currentColor). Geen tekentjes als ✎ ◧ ⚙ in knoppen.

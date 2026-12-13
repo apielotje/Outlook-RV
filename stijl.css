@@ -50,22 +50,22 @@ html[data-owt-rv] #owt-rv-balk { display: flex; }
 
 /* Eigen lint-tab RV, zoals Outlooks eigen tabs (gemeten 2026-12-13): 27 px hoog, padding 6px, 14px; tekst
  * colorNeutralForeground2 (#d6d6d6), actief wit en 600 met een streepje van 2px onderaan (colorCompoundBrandStroke,
- * #479ef5, 6px van de zijkanten, helemaal rond). ::before houdt de breedte van de vette tekst vast, net als Outlook.
- * Het streepje staat 3px hoger: de RV-balk eronder schuift 3px over de tabrij en dekte het anders af (gemeten). */
+ * #479ef5, 6px van de zijkanten, helemaal rond). min-width houdt de breedte vast als de tekst vet wordt.
+ * GEEN flex-direction: column (of ::before-truc): dan verandert de basislijn, en de tabrij wordt op de basislijn
+ * uitgelijnd met Bestand; de hele rij zakte daardoor ~15px en de RV-balk viel over het streepje (0.11.5). */
 .owt-rv-tab {
   all: unset; box-sizing: border-box; position: relative;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  height: 27px; padding: 6px; margin: 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 27px; min-width: 34px; padding: 6px; margin: 2px;
   cursor: pointer; border-radius: var(--borderRadiusMedium, 4px);
   font: 400 14px/20px var(--fontFamilyBase, "Segoe UI", sans-serif);
   color: var(--colorNeutralForeground2, inherit);
   white-space: nowrap;
 }
-.owt-rv-tab::before { content: "RV"; font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
 .owt-rv-tab:hover { color: var(--colorNeutralForeground2Hover, inherit); }
 .owt-rv-tab[aria-selected="true"] { font-weight: 600; color: var(--colorNeutralForeground1, inherit); }
 .owt-rv-tab[aria-selected="true"]::after {
-  content: ""; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px;
+  content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px;
   border-radius: 10000px; background: var(--colorCompoundBrandStroke, #479ef5);
 }
 .owt-rv-tab:focus-visible { outline: 2px solid var(--colorStrokeFocus2, #fff); outline-offset: -2px; }
