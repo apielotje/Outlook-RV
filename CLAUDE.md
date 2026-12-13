@@ -19,7 +19,10 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
 - `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
   en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
-- `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
+- `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
+  native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
+  mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.
+  Klikken in een rij (`categorie(naam, wil)`). Het zetten zelf: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
   anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu én zijn omlijsting zijn tijdens die klik
   onzichtbaar (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Outlook laat het menu na een
   keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de categorieën maximaal één keer per

@@ -59,6 +59,7 @@ In `[role=main]` zit `[data-app-section="ItemContainer"]`. Daarin per bericht:
 | Wat | Selector | Opmerking |
 |---|---|---|
 | Onderwerp, Van, Aan, datum | `[role=heading]` met id `CONV_…`/`MSG_…` | privé, niet gebruiken |
+| Categoriepillen naast het onderwerp | broers ná het onderwerp-`span`; elk een `div` met daarin `[id^="fui-InteractionTag-"]` (achtergrond- en tekstkleur van de categorie), `button > span` = naam, tweede knop `aria-label="<naam> verwijderen"` | worden ververst ná de lijst links (merkbare vertraging) |
 | Knoppen bovenaan het bericht | `[role=toolbar][aria-label="Berichtacties"]` | Reacties, Beantwoorden, Doorsturen, Meer berichtacties |
 | Berichttekst (alleen lezen) | `div[role=document][aria-label="Berichttekst"]`, id `UniqueMessageBody_<n>` | **niet** contenteditable |
 | Knoppen onderaan het bericht | `[role=toolbar][aria-label="Snelle acties"]` | Doorsturen is hier `button[role=menuitem]` |

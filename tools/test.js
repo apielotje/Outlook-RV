@@ -21,6 +21,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     <div data-app-section="MessageList"><div role="listbox" aria-label="Berichtenlijst">berichten</div></div>
     <div id="ReadingPaneContainerId"><div role="main" aria-label="Leesvenster">
       <div data-app-section="ItemContainer">
+        <div id="kop"><span role="heading" id="CONV_test_SUBJECT" title="Onderwerp">Onderwerp</span></div>
         <div role="toolbar" aria-label="Berichtacties"><button aria-label="Beantwoorden">Beantwoorden</button><button aria-label="Doorsturen">Doorsturen</button></div>
         <div role="document" aria-label="Berichttekst"><p>tekst</p></div>
         <div role="toolbar" aria-label="Snelle acties"><button role="menuitem" aria-label="Doorsturen">Doorsturen</button></div>
@@ -31,6 +32,20 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="fluent-default-layer-host"></div>
   <script>
     window.geklikt = [];
+    /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
+     * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
+    window.opMail = new Set(['LD']);
+    window.tekenPillen = () => {
+      const kop = document.getElementById('kop');
+      kop.querySelectorAll(':scope > div:not(.owt-kopbalk)').forEach((n) => n.remove());
+      for (const naam of opMail) {
+        const d = document.createElement('div');
+        d.innerHTML = '<div id="fui-InteractionTag-' + naam + '" style="background:rgb(34, 51, 11);color:rgb(229, 241, 211)">'
+          + '<button><span>' + naam + '</span></button><button aria-label="' + naam + ' verwijderen"></button></div>';
+        kop.append(d);
+      }
+    };
+    tekenPillen();
     document.querySelector('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]').onclick = () => {
       document.getElementById('opstellen').innerHTML = '<div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
         + '<div aria-label="Aan" contenteditable="true"></div></div>'
@@ -58,6 +73,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
             if (knopCat.getAttribute('aria-expanded') !== 'true') return;   // klik in een dicht menu doet niets (echte Outlook)
             geklikt.push({ naam: i.getAttribute('aria-label'), verborgen: getComputedStyle(kader).visibility === 'hidden' });
             i.setAttribute('aria-checked', String(i.getAttribute('aria-checked') !== 'true'));
+            const naam = i.getAttribute('aria-label');
+            if (i.getAttribute('aria-checked') === 'true') opMail.add(naam); else opMail.delete(naam);
+            setTimeout(tekenPillen, 400);
           };
         });
         m.addEventListener('keydown', (e) => { if (e.key === 'Escape') zetMenu(false); });
@@ -145,11 +163,22 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
 
   // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
-  await page.waitForFunction(() => document.querySelector('.owt-sec-labels')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
-  check((await page.locator('.owt-sec-labels').textContent()).includes('Project'), 'labels: categorieën automatisch uit Outlook ingelezen');
+  await page.waitForFunction(() => document.querySelector('.owt-kopbalk')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
+  check((await page.locator('.owt-kopbalk').textContent()).includes('Project'), 'labels: categorieën automatisch uit Outlook ingelezen');
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'),
     'labels: menu Categoriseren daarna weer dicht');
-  check(await page.locator('.owt-sec-labels .owt-btn').count() >= 4, 'labels: knoppen voor eigen labels én Outlook-categorieën');
+  check(await page.locator('.owt-kopbalk .owt-pil').count() >= 3, `labels: pillen voor eigen labels én Outlook-categorieën (${await page.locator('.owt-kopbalk .owt-pil').allTextContents()})`);
+  check(await page.evaluate(() => {
+    const balk = document.querySelector('.owt-kopbalk');
+    return balk?.previousElementSibling?.id === 'CONV_test_SUBJECT' && !document.querySelector('.owt-sec-labels');
+  }), 'labels: in de kop naast het onderwerp, niet meer onderaan bij de mail');
+  check(await page.evaluate(() => {
+    const native = document.querySelector('#kop > div:has(> [id^="fui-InteractionTag-"])');
+    const ld = document.querySelector('.owt-pil[data-naam="LD"]');
+    const sob = document.querySelector('.owt-pil[data-naam="SOB"]');
+    return getComputedStyle(native).display === 'none' && ld.getAttribute('aria-pressed') === 'true'
+      && getComputedStyle(ld).backgroundColor === 'rgb(34, 51, 11)' && sob.getAttribute('aria-pressed') === 'false';
+  }), 'labels: native pillen verborgen; LD gekleurd in Outlook-kleur, SOB grijs');
 
   // Geen dubbele balken na wijzigingen in de pagina
   await page.evaluate(() => document.body.append(document.createElement('div')));
@@ -170,22 +199,32 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 
   // Labelen via native Categoriseren (menu blijft onzichtbaar voor de gebruiker)
-  await page.click('.owt-sec-labels .owt-btn:has-text("SOB")');
-  await page.waitForTimeout(800);
+  // Klik en meet in één keer: het labelen zelf loopt asynchroon, de kleur moet er al direct zijn
+  check(await page.evaluate(() => {
+    const pil = document.querySelector('.owt-pil[data-naam="SOB"]');
+    pil.click();
+    return pil.getAttribute('aria-pressed') === 'true' && !opMail.has('SOB');
+  }), 'label: pil kleurt meteen, nog voordat Outlook de kop bijwerkt');
+  await page.waitForTimeout(1200);
   check(await page.evaluate(() => geklikt.some((k) => k.naam === 'SOB' && k.verborgen)),
-    'label: categorie SOB direct aangeklikt terwijl menu en omlijsting onzichtbaar bleven');
+    'label: categorie SOB aangeklikt terwijl menu en omlijsting onzichtbaar bleven');
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
       && !document.getElementById('owt-label-stil')),
     'label: menu daarna dicht (Outlook laat het zelf open) en weer gewoon zichtbaar te maken');
-  check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
+  check(await page.evaluate(() => opMail.has('SOB') && document.querySelector('.owt-pil[data-naam="SOB"]').getAttribute('aria-pressed') === 'true'),
+    'label: SOB staat op de mail en de pil blijft gekleurd');
 
   // Meer labels: snel achter elkaar klikken (het dichte menu staat dan al in de DOM); geen klik mag wegvallen
   await page.evaluate(() => { geklikt.length = 0; });
-  await page.click('.owt-sec-labels .owt-btn:has-text("Project")');
-  await page.click('.owt-sec-labels .owt-btn:has-text("LD")');
-  await page.waitForTimeout(1500);
+  await page.click('.owt-pil[data-naam="Project"]');
+  await page.click('.owt-pil[data-naam="LD"]');
+  await page.waitForTimeout(1800);
   check(await page.evaluate(() => geklikt.map((k) => k.naam).join(',') === 'Project,LD'),
     `label: twee labels snel achter elkaar komen allebei aan (${await page.evaluate(() => geklikt.map((k) => k.naam).join(','))})`);
+  check(await page.evaluate(() => opMail.has('Project') && !opMail.has('LD')
+      && document.querySelector('.owt-pil[data-naam="Project"]').getAttribute('aria-pressed') === 'true'
+      && document.querySelector('.owt-pil[data-naam="LD"]').getAttribute('aria-pressed') === 'false'),
+    'label: Project erop, LD eraf (gekleurd = erop, grijs = eraf)');
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
       && !document.getElementById('owt-label-stil')), 'label: menu na meerdere labels dicht');
 
@@ -231,8 +270,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await labelsVak.fill('[{ "naam": "Nieuw", "kleur": "#000" }]');
   await pn.click('#gg-bewaar');
   check(await wachtOp('#gg-melding', 'Opgeslagen'), 'gegevens opgeslagen');
-  await page.waitForFunction(() => document.querySelector('.owt-sec-labels')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
-  check((await page.locator('.owt-sec-labels').textContent()).includes('Nieuw'), 'nieuw label staat direct in de labels bij de mail');
+  await page.waitForFunction(() => document.querySelector('.owt-kopbalk')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
+  check((await page.locator('.owt-kopbalk').textContent()).includes('Nieuw'), 'nieuw label staat direct in de kop bij de mail');
   await labelsVak.fill('[{ kapot');
   await pn.click('#gg-bewaar');
   check(await wachtOp('#gg-melding', 'Labels'), 'ongeldige JSON geweigerd met melding');

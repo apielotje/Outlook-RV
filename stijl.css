@@ -65,6 +65,28 @@ html:not([data-owt-schoon-uit]) :is(
 .owt-btn[aria-pressed="true"] { background: rgba(43, 124, 211, .15); border-color: #2b7cd3; }
 .owt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
+/* Labels in de kop van de mail (naast het onderwerp). De native categoriepillen daar verbergen we: onze pillen tonen
+ * dezelfde categorieën gekleurd en de rest grijs. Kleur en tekstkleur zet labels.js inline (kleuren van Outlook). */
+.owt-kop > div:has(> [id^="fui-InteractionTag-"]) { display: none !important; }
+.owt-kopbalk {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  margin: 0 8px; vertical-align: middle;
+  font: 12px/1 "Segoe UI", system-ui, sans-serif;
+}
+.owt-pil {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 4px;
+  font: 12px/1 "Segoe UI", system-ui, sans-serif; white-space: nowrap;
+  color: var(--colorNeutralForeground3, #888);
+  background: transparent;
+  border: 1px solid var(--colorNeutralStroke2, rgba(128, 128, 128, .35));
+  opacity: .75;
+}
+.owt-pil[aria-pressed="true"] { border-color: transparent; opacity: 1; }
+.owt-pil:hover { opacity: 1; filter: brightness(1.15); }
+.owt-pil:focus-visible { outline: 2px solid #2b7cd3; outline-offset: 1px; }
+.owt-kopbalk .owt-btn { height: 20px; padding: 0 6px; }
+
 .owt-dropdown { position: relative; display: inline-block; }
 .owt-menu {
   position: absolute; top: 100%; left: 0; z-index: 100000;
