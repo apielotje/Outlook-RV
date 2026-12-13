@@ -55,6 +55,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
           i.onclick = (e) => {
             e.stopPropagation();
+            if (knopCat.getAttribute('aria-expanded') !== 'true') return;   // klik in een dicht menu doet niets (echte Outlook)
             geklikt.push({ naam: i.getAttribute('aria-label'), verborgen: getComputedStyle(kader).visibility === 'hidden' });
             i.setAttribute('aria-checked', String(i.getAttribute('aria-checked') !== 'true'));
           };
@@ -177,6 +178,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       && !document.getElementById('owt-label-stil')),
     'label: menu daarna dicht (Outlook laat het zelf open) en weer gewoon zichtbaar te maken');
   check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
+
+  // Meer labels: snel achter elkaar klikken (het dichte menu staat dan al in de DOM); geen klik mag wegvallen
+  await page.evaluate(() => { geklikt.length = 0; });
+  await page.click('.owt-sec-labels .owt-btn:has-text("Project")');
+  await page.click('.owt-sec-labels .owt-btn:has-text("LD")');
+  await page.waitForTimeout(1500);
+  check(await page.evaluate(() => geklikt.map((k) => k.naam).join(',') === 'Project,LD'),
+    `label: twee labels snel achter elkaar komen allebei aan (${await page.evaluate(() => geklikt.map((k) => k.naam).join(','))})`);
+  check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
+      && !document.getElementById('owt-label-stil')), 'label: menu na meerdere labels dicht');
 
   // Focus-modus
   await page.click('.owt-sec-focus .owt-btn');

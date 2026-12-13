@@ -97,19 +97,29 @@ Ext.register({
     }
   },
 
-  async categorie(naam) {
-    if (this._bezig) return;   // niet tegelijk met inlezen of een tweede klik
-    const { L, aria, eerste, zichtbaar, wachtOp, zetWaarde, slaap, melding } = Hulp;
+  /* Klikken achter elkaar (meerdere labels) gaan in een rij: elke klik wacht tot de vorige klaar is, geen klik valt weg. */
+  categorie(naam) {
+    this._rij = (this._rij || Promise.resolve()).then(() => this.zetCategorie(naam)).catch(() => {});
+    return this._rij;
+  },
+
+  async zetCategorie(naam) {
+    const { L, aria, eerste, wachtOp, zetWaarde, slaap, melding } = Hulp;
+    await wachtOp(() => !this._bezig, 5000);   // inlezen van de categorieën eerst laten afmaken
     const knop = eerste(document, aria('button', L.categoriseren));
     if (!knop) { melding('Knop "Categoriseren" niet zichtbaar. Zet hem in het lint (tab Start).'); return; }
     this._bezig = true;
     try {
       this.verbergMenu();
-      knop.click();
+      if (knop.getAttribute('aria-expanded') !== 'true') knop.click();
+      /* Het dichte menu blijft in de DOM staan: pas zoeken als het echt open is (aria-expanded), anders klik je in
+       * een dicht menu en gebeurt er niets. Dat was de fout bij de tweede klik in 0.3.2. */
+      const open = () => knop.getAttribute('aria-expanded') === 'true';
       /* aria-label is de categorienaam; textContent staat er twee keer in en title ontbreekt. */
       const naamVan = (i) => (i.getAttribute('aria-label') || i.innerText || i.textContent || '').replace(/\s+/g, ' ').trim();
       const zoek = () => {
-        const items = [...document.querySelectorAll('[role="menuitemcheckbox"], [role="menuitem"]')].filter(zichtbaar);
+        if (!open()) return null;
+        const items = [...document.querySelectorAll('[role="menu"] [role="menuitemcheckbox"], [role="menu"] [role="menuitem"]')];
         return items.find((i) => naamVan(i) === naam)
           || items.find((i) => naamVan(i).toLowerCase() === naam.toLowerCase());
       };
