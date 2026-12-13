@@ -199,13 +199,34 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 }
 #owt-toast[hidden] { display: none; }
 
-/* Focus-modus: mappenlijst smaller met alleen iconen; de accountregel verdwijnt. */
+/* Focus-modus: mappenlijst smaller met alleen iconen; de accountregel en de app-balk links verdwijnen.
+ * Gemeten 2026-12-13: de breedte zit op de OUDER van NavigationPane ([role=region] "Navigatiedeelvenster", een
+ * flex-kolom). Een flex-basis op NavigationPane zelf maakt hem dus 56 px HOOG en de mappen verdwijnen. De mappen staan
+ * in een scroller waarvan de schuifbalk 18 px kost; zonder schuifbalk passen de iconen in 64 px. */
+html[data-owt-focus] :has(> [data-app-section="NavigationPane"]) {
+  flex: 0 0 64px !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+}
 html[data-owt-focus] [data-app-section="NavigationPane"] {
-  flex: 0 0 56px !important;
-  width: 56px !important;
-  min-width: 56px !important;
-  max-width: 56px !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
   overflow: hidden !important;
+}
+html[data-owt-focus] [data-app-section="NavigationPane"] * { scrollbar-width: none !important; }
+html[data-owt-focus] #LeftRail { display: none !important; }
+/* Strak: alleen de favorieten. Kopregels (Favorieten met pijltje, het account, "Ga naar Groepen") zijn treeitems
+ * met aria-level="1" en staan los van hun mappen (gemeten 2026-12-13), dus die kunnen weg zonder de mappen. */
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"] { display: none !important; }
+/* Labels in de mappenlijst houden in focus hun naam (past in 64 px, gemeten); het tag-icoon wijkt. */
+html[data-owt-focus] .owt-focus-label [data-icon-name="TagIconBundle"] { display: none !important; }
+html[data-owt-focus] .owt-focus-label > span {
+  font-size: 12px !important; padding-left: 4px !important;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--owt-label-kleur, inherit) !important;
 }
 html[data-owt-focus] .owt-focus-tekst,
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }

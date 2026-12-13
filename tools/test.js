@@ -10,11 +10,19 @@ const ext = path.resolve(__dirname, '..');
 // Berichtacties boven en Snelle acties onder, categoriseren met aria-label (tekst dubbel, geen title).
 const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="LeftRail">rail</div>
-  <div data-app-section="NavigationPane">
-    <div id="account"><span>r.koops@ma-web.nl</span></div>
-    <div role="tree">
-      <div role="treeitem" id="folder-inbox"><svg width="12" height="12" aria-hidden="true"></svg><span>Postvak IN</span></div>
-      <div role="treeitem" id="folder-archief"><svg width="12" height="12" aria-hidden="true"></svg><span>Archiveren</span></div>
+  <!-- Zoals gemeten (2026-12-13): de breedte zit op de ouder (region, kolom), NavigationPane is een flex-kind daarvan;
+       map-iconen zijn een teken uit een icoonlettertype in <i aria-hidden="true">, de mappen staan in een scroller. -->
+  <div role="region" aria-label="Navigatiedeelvenster" style="display:flex;flex-direction:column;width:246px;height:300px">
+    <div data-app-section="NavigationPane" style="display:flex;flex:1 1 auto">
+      <div style="overflow:auto;padding-left:8px;flex:1 1 auto">
+        <div id="account"><span>r.koops@ma-web.nl</span></div>
+        <div role="tree">
+          <div role="treeitem" id="kop-favorieten" aria-level="1" aria-expanded="true"><button aria-hidden="true"><i aria-hidden="true">&#xe488;</i></button><span>Favorieten</span></div>
+          <div role="treeitem" id="folder-inbox"><i aria-hidden="true" class="icoon">&#xf282;</i><span>Postvak IN</span></div>
+          <div role="treeitem" id="folder-archief"><i aria-hidden="true" class="icoon">&#xf283;</i><span>Archiveren</span></div>
+          <div role="treeitem" id="folder-label"><div><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
+        </div>
+      </div>
     </div>
   </div>
   <div id="RibbonRoot" data-app-section="Ribbon" role="region" aria-label="Lint">
@@ -369,21 +377,32 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
 
   // Focus-modus: smaller met alleen iconen, account verborgen
   await page.click('.owt-sec-focus .owt-btn');
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => {
+    const l = document.getElementById('folder-label');
+    const naam = l.querySelector(':scope > span');
+    return naam.innerText.trim() === 'LD' && naam.getClientRects().length > 0
+      && getComputedStyle(naam).color === 'rgb(167, 156, 241)'
+      && getComputedStyle(l.querySelector('[data-icon-name="TagIconBundle"]')).display === 'none';
+  }), `focus-modus: labels houden hun naam, in de lichte kleur van hun icoon (${await page.evaluate(() => { const l = document.getElementById('folder-label'); const s = l.querySelector(':scope > span'); return [s.getClientRects().length, getComputedStyle(l.querySelector('[data-icon-name="TagIconBundle"]')).display].join('|'); })})`);
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
+    const regio = nav.parentElement.getBoundingClientRect();
     const inbox = document.getElementById('folder-inbox');
-    return !!nav && nav.getBoundingClientRect().width <= 60 && nav.getBoundingClientRect().width > 0
-      && inbox.innerText.trim() === ''
-      && (inbox.querySelector('svg')?.getBoundingClientRect().width || 0) > 0
-      && getComputedStyle(document.getElementById('account')).display === 'none'
-      && getComputedStyle(document.getElementById('LeftRail')).display !== 'none';
-  }), 'focus-modus maakt de mappen smaller met alleen iconen en verbergt het account');
+    const icoon = inbox.querySelector('i');
+    return regio.width <= 70 && regio.width > 0 && nav.getBoundingClientRect().height > 200
+      && inbox.querySelector(':scope > span').innerText.trim() === ''
+      && icoon.getBoundingClientRect().width > 0 && icoon.textContent === '\uf282'
+      && document.getElementById('account').innerText.trim() === ''
+      && getComputedStyle(document.getElementById('LeftRail')).display === 'none'
+      && getComputedStyle(document.getElementById('kop-favorieten')).display === 'none';
+  }), `focus-modus: mappenkolom smal (op de ouder), volle hoogte, icoon zichtbaar; tekst, account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), JSON.stringify(document.getElementById('account').innerText), getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
   await page.keyboard.press('Alt+Shift+F');
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
-    return !!nav && nav.getBoundingClientRect().width > 60
+    return !!nav && nav.parentElement.getBoundingClientRect().width > 200
       && document.getElementById('folder-inbox').innerText.includes('Postvak IN')
-      && getComputedStyle(document.getElementById('account')).display !== 'none';
+      && document.getElementById('account').innerText.includes('@');
   }), 'Alt+Shift+F zet hem weer uit');
 
   // Deeplink

@@ -63,6 +63,16 @@ Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisse
 - Naast ⚙ staat het To-Do-beheericoon (`img/todo-32x32.png`, via `web_accessible_resources`); het menu beheert
   `gegevens.todo.links` (titel + e-mailadres) en toont ook de borden/lijsten als bestaande adressen.
 
+## Mappenlijst (gemeten 2026-12-13)
+- Breedte zit op `[role=region][aria-label="Navigatiedeelvenster"]` (flex-kolom, max-width 400px); daarin
+  `[data-app-section="NavigationPane"]`, daarin een scroller (padding-left 8px, schuifbalk 18px) met `[role=tree]`.
+- Treeitems zijn broers, niet genest: kopregels hebben `aria-level="1"` (Favorieten met pijltje, het account,
+  "Ga naar Groepen"), mappen `aria-level="2"`.
+- Iconen zijn tekens uit een icoonlettertype (privégebied U+E000–U+F8FF) in `<i aria-hidden="true">`; een
+  TreeWalker over tekst vindt ze dus ook. Labels (categorie-favorieten) hebben
+  `i[data-icon-name="TagIconBundle"]` met twee lagen: donkere en lichte kleur van de categorie.
+- Het icoon staat ±29px ingesprongen (x 87 bij een boom op x 58): kolom van 64px zonder schuifbalk is het minimum.
+
 ## Berichtenlijst
 - Kop: knoppen "Favoriete map", `#mailListFilterMenu` ("Filter"), `#mailListSortMenu` ("Gesorteerd: Op Datum").
 - Items zijn `[role=option]` in de listbox. Hun aria-label bevat afzender en onderwerp: **nooit uitlezen of opslaan**.
