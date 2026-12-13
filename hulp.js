@@ -142,19 +142,25 @@
     return id ? `${location.origin}/mail/deeplink/read/${encodeURIComponent(decodeURIComponent(id))}` : null;
   }
 
-  /* Categorieën die nu op de open mail staan. De pillen van de extensie zijn meteen bij; anders de native pillen. */
+  /* Categorieën die nu op de open mail staan. De pillen van de extensie zijn meteen bij; categorieën die daar nog
+   * niet in zitten (bijv. pas in Outlook aangemaakt) komen uit de native pillen. */
   function categorieen() {
-    const pillen = [...document.querySelectorAll('.owt-kopbalk .owt-pil')];
-    if (pillen.length) {
-      return [...new Set(pillen.filter((b) => b.getAttribute('aria-pressed') === 'true')
-        .map((b) => (b.dataset.naam || '').trim()).filter(Boolean))];
-    }
     const onderwerp = onderwerpen()[0];
     const kop = onderwerp?.parentElement;
     if (!kop) return [];
-    return [...new Set([...kop.querySelectorAll('[id^="fui-InteractionTag-"]')]
-      .map((tag) => (tag.querySelector('button span')?.textContent || '').trim())
-      .filter(Boolean))];
+    const balk = kop.querySelector(':scope > .owt-kopbalk');
+    const pillen = balk ? [...balk.querySelectorAll('.owt-pil')] : [];
+    const bekend = new Set(pillen.map((b) => (b.dataset.naam || '').trim().toLowerCase()).filter(Boolean));
+    const uit = [];
+    for (const b of pillen) {
+      const naam = (b.dataset.naam || '').trim();
+      if (naam && b.getAttribute('aria-pressed') === 'true') uit.push(naam);
+    }
+    for (const tag of kop.querySelectorAll('[id^="fui-InteractionTag-"]')) {
+      const naam = (tag.querySelector('button span')?.textContent || '').trim();
+      if (naam && !bekend.has(naam.toLowerCase())) uit.push(naam);
+    }
+    return [...new Set(uit)];
   }
 
   function verzendKnop() {

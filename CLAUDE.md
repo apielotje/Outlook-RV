@@ -11,8 +11,9 @@ zelf bijwerken vanaf deze openbare repo.
 - `kern.js` (`Ext`: register, klaar, volg, isAan, draai, start; `Ext.gegevens`). Wijziging in sync of in
   local.gegevens = opnieuw draaien (update van actieve modules).
 - `hulp.js` (`Hulp`): aria-labels NL/EN in `L`, LEESWEERGAVE, wachtOp, zetWaarde (React-input), toets, melding
-  (`#owt-toast`), knop, `deeplink()`/`mailId()` (alleen het ID uit de URL), `categorieen()` (labels op de mail),
-  `verzendKnop()`/`archiefKnop()`. Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels,
+  (`#owt-toast`), knop, `deeplink()`/`mailId()` (alleen het ID uit de URL), `categorieen()` (labels op de mail uit de
+  extensiepillen plus de native pillen, ook als een categorie nog niet is ingelezen), `verzendKnop()`/`archiefKnop()`.
+  Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels,
   To-Do, deeplink) en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een
   eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
 - `modules/lint.js` (niet in MODULES, altijd aan): eigen lint-tab "RV" vóór Start (`#tablist`), staat standaard aan;

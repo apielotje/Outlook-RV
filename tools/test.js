@@ -74,7 +74,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     });
     /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
      * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
-    window.opMail = new Set(['LD']);
+    window.opMail = new Set(['LD', 'HR']);   // HR staat wel op de mail, maar niet in het Categoriseren-menu
     window.tekenPillen = () => {
       const kop = document.getElementById('kop');
       kop.querySelectorAll(':scope > div:not(.owt-kopbalk)').forEach((n) => n.remove());
@@ -319,7 +319,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.evaluate(() => window.verstuurdBody.includes('Deeplink:')
     && window.verstuurdBody.includes('/mail/deeplink/read/AAMk%3D')), 'To-Do: deeplink in de body');
   check(await page.evaluate(() => window.verstuurdBody.includes('Labels: [')
-    && window.verstuurdBody.includes('LD')), 'To-Do: labels uit de mail in de body');
+    && window.verstuurdBody.includes('LD') && window.verstuurdBody.includes('HR')),
+  'To-Do: labels uit de mail in de body (ook HR dat nog niet in de lijst stond)');
   check(await page.evaluate(() => window.verzonden === 1), 'To-Do: mail direct verzonden');
   check(await page.evaluate(() => window.gearchiveerd === 1), 'To-Do: originele mail daarna gearchiveerd');
 
