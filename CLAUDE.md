@@ -98,6 +98,31 @@ browser kijken: ga uit van dat bestand, niet van aannames. Past de pagina er nie
   nemen, niet een ouder die ook alle mappen bevat.
 - **Schrijf de `waarom` in CLAUDE.md/docs**, niet alleen de selector; anders maakt de volgende ronde dezelfde fout.
 
+## Werkwijze voor agents zonder browser (OpenCode)
+Wat in eerdere rondes misging, en hoe het wel moet:
+- **Je ziet de echte pagina niet, dus raad niet.** Een selector of CSS-regel die in de test werkt, kan in Outlook
+  niets doen of het verkeerde element raken. Twijfel je aan de opbouw: zeg dat, en vraag de gebruiker
+  `tools/meet-outlook.js` te draaien (of een stuk HTML te plakken) vóór je bouwt.
+- **Lees de vraag als het eindresultaat dat de gebruiker ziet.** "Ik wil het in het rechtermuisknopmenu" betekent ook:
+  de oude plek (keuzelijst) weg. Vervang je iets, haal het oude dan weg; laat geen twee manieren naast elkaar staan
+  tenzij de gebruiker dat vraagt.
+- **Werkt het niet bij de gebruiker? Eerst de saaie oorzaken.** Staat de module aan (schakelaar in het zijpaneel,
+  `STANDAARD` in modules.js is alleen de beginwaarde)? Draait de nieuwe versie (Bijwerken > Controleren, of herladen
+  in `chrome://extensions`, nodig bij een nieuwe permissie)? Pas daarna de code wantrouwen.
+- **Klein en meetbaar.** Eén wijziging per versie, met een test die controleert wat de gebruiker ziet (zichtbaar,
+  breedte, kleur, positie, tekst), en in de testmelding de gemeten waarden. Een test die alleen controleert dat een
+  element bestaat, vangt geen opmaakfouten.
+- **Bootst de mock het echte gedrag na?** Bouw `tools/test.js` naar `docs/outlook-pagina.md`, niet naar je eigen code.
+  Outlook tekent elementen opnieuw (hover, wisselen van mail): test ook dat.
+- **Faalt een test: zoek de oorzaak, pas de test niet aan tot hij groen is.** Een test versoepelen mag alleen als de
+  gebruiker het gedrag zelf zo wil (zoals een bredere kolom).
+- **Eén poging die niet werkt is informatie.** Na twee mislukte pogingen op dezelfde manier: stop, schrijf op wat je
+  weet en vraag de gebruiker om een meting, in plaats van een derde variant te gokken.
+- **Zeg eerlijk wat je getest hebt.** "Tests slagen" is iets anders dan "werkt in Outlook"; noem het verschil.
+- **Kleine valkuilen op deze pc (Windows, PowerShell 5.1):** bestanden niet via `Get-Content`/`Set-Content` zonder
+  `-Encoding UTF8` (dan breken é en ë); een commitbericht met aanhalingstekens via `git commit -F bestand`; git hier met
+  `-c safe.directory=E:/ai-sandbox/work/Outlook-RV`.
+
 ## Regels
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**.
   Fix: laatste getal; iets nieuws: middelste getal en laatste op 0. Alleen README/CLAUDE.md/tools: niet ophogen.
