@@ -183,3 +183,12 @@ samenvatting van dit e-mailbericht" (Copilot biedt die optie al); Beantwoorden, 
 
 Goed bevonden: Aan (`contenteditable` in `role=group`), Berichttekst in opstellen, de template-keuzelijst in
 `#editorParent_<n>`, de verberg-stijl `owt-verbergen` en `owt-focus-stijl`.
+
+## Rechtsklikmenu in het berichtveld (gemeten 2026-12-13)
+- Outlook roept `preventDefault()` aan op `contextmenu` in `div[contenteditable][aria-label="Berichttekst"]` en toont
+  een eigen `[role=menu]` (in een `div[role=presentation]` direct onder body) > `[role=group]` > `[role=menuitem]` met
+  aria-label Emoji, Kopiëren, Knippen, Plakken, Plakopties (aria-haspopup), Handtekening wijzigen, Handtekeningopties.
+  Item = span (icoon, `<i>`) + span (tekst). Escape als keydown op het menu sluit het. Een Chrome-contextmenu-item
+  verschijnt hier dus nooit.
+- Een leeg nieuw bericht wordt direct als concept opgeslagen; testen = daarna weggooien (prullenbak in het
+  opstelvenster, dan OK).

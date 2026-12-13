@@ -12,6 +12,74 @@ Ext.register({
       if (t) this.plakBijCursor(t);
     };
     chrome.runtime.onMessage.addListener(this._plak);
+    /* Outlook vangt de rechtsklik in het berichtveld af (preventDefault) en toont een eigen menu (Emoji, Kopiëren,
+     * Knippen, Plakken, Plakopties, Handtekening…); het Chrome-menu komt daar dus niet. Daarom zetten we
+     * "Template plakken" in Outlooks eigen menu (gemeten 2026-12-13: [role=menu] > [role=group] > [role=menuitem]). */
+    this._rechts = (e) => this.rechtsklik(Ext, e);
+    document.addEventListener('contextmenu', this._rechts, true);
+  },
+  rechtsklik(Ext, e) {
+    const { L, aria } = Hulp;
+    const veld = e.target?.closest?.(aria('div[contenteditable="true"]', L.berichttekst));
+    if (!veld || !(Ext.gegevens.templates || []).length) return;
+    const pos = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    const sel = getSelection();
+    const range = pos && veld.contains(pos.startContainer) ? pos
+      : (sel.rangeCount && veld.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null);
+    this._plek = { veld, range };
+    const zoek = () => [...document.querySelectorAll('[role="menu"]')]
+      .find((m) => m.getClientRects().length && m.querySelector(aria('[role="menuitem"]', L.plakken || ['Plakken', 'Paste'])));
+    Hulp.wachtOp(zoek, 1500).then((menu) => { if (menu) this.menuItem(Ext, menu); });
+  },
+  menuItem(Ext, menu) {
+    if (menu.querySelector('.owt-template-plak')) return;
+    const { L, aria } = Hulp;
+    const plakken = menu.querySelector(aria('[role="menuitem"]', L.plakken || ['Plakken', 'Paste']));
+    /* Kopie van Outlooks eigen item (zelfde opmaak), met eigen tekst, icoon en klik. */
+    const item = plakken.cloneNode(true);
+    item.classList.add('owt-template-plak');
+    item.removeAttribute('id');
+    item.removeAttribute('aria-disabled');
+    item.setAttribute('aria-label', 'Template plakken');
+    const spans = item.querySelectorAll(':scope > span');
+    const tekst = spans[spans.length - 1];
+    if (tekst) tekst.textContent = 'Template plakken';
+    const icoonVak = spans.length > 1 ? spans[0] : null;
+    if (icoonVak) { const s = this.icoon(); s.classList.add('owt-template-plak-icoon'); icoonVak.replaceChildren(s); }
+    const kies = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const r = item.getBoundingClientRect();
+      menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+      this.kiesLijst(Ext, r.right, r.top);
+    };
+    item.addEventListener('click', kies, true);
+    item.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') kies(ev); }, true);
+    plakken.after(item);
+  },
+  /* Kleine lijst met templates naast het menu; klik = plakken op de plek van de rechtsklik. */
+  kiesLijst(Ext, x, y) {
+    const { el } = Hulp;
+    document.querySelectorAll('.owt-template-lijst').forEach((n) => n.remove());
+    const lijst = el('div', { class: 'owt-menu owt-template-lijst', role: 'menu', 'aria-label': 'Templates' });
+    const sluit = () => { lijst.remove(); document.removeEventListener('mousedown', buiten, true); document.removeEventListener('keydown', toets, true); };
+    const buiten = (e) => { if (!lijst.contains(e.target)) sluit(); };
+    const toets = (e) => { if (e.key === 'Escape') sluit(); };
+    for (const t of Ext.gegevens.templates || []) {
+      lijst.append(el('button', { class: 'owt-menu-item', type: 'button', role: 'menuitem', text: t.naam,
+        onclick: () => { sluit(); this.plakOpPlek(t); } }));
+    }
+    lijst.style.left = `${Math.min(x + 4, innerWidth - 220)}px`;
+    lijst.style.top = `${Math.min(y, innerHeight - 40 - 32 * lijst.children.length)}px`;
+    document.body.append(lijst);
+    setTimeout(() => { document.addEventListener('mousedown', buiten, true); document.addEventListener('keydown', toets, true); });
+    lijst.querySelector('button')?.focus();
+  },
+  plakOpPlek(template) {
+    const plek = this._plek;
+    if (!plek?.veld?.isConnected) { this.plakBijCursor(template); return; }
+    if (plek.range) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(plek.range); }
+    this.invoegen(plek.veld, template, !!plek.range);
   },
   plakBijCursor(template) {
     const { L, aria, zichtbaar, melding } = Hulp;
@@ -149,7 +217,12 @@ Ext.register({
 
   /* "Jan de Vries <jan@x.nl>", "Vries, Jan de" of alleen een adres -> { naam, voornaam, achternaam, email } */
   ontvanger(ruw) {
-    let tekst = String(ruw || '').replace(/[;,]+$/, '').trim();
+    /* Pillen bevatten soms onzichtbare tekens (zero-width, richtingstekens) of een icoonteken uit een
+     * icoonlettertype (privégebied); die gaven "Beste ?Naam". Weg ermee, en harde spaties worden gewone. */
+    let tekst = String(ruw || '')
+      .replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uE000-\uF8FF]/g, '')
+      .replace(/[\u00A0\u2007\u202F]/g, ' ')
+      .replace(/[;,]+$/, '').trim();
     let email = '';
     const m = tekst.match(/<?([^\s<>]+@[^\s<>]+)>?/);
     if (m) { email = m[1]; tekst = tekst.replace(m[0], '').replace(/["']/g, '').trim(); }
@@ -190,5 +263,5 @@ Ext.register({
   },
 
   opruimen() { document.querySelectorAll('.owt-templatebalk').forEach((n) => n.remove()); },
-  destroy() { this._stop?.(); if (this._plak) chrome.runtime.onMessage.removeListener(this._plak); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
+  destroy() { this._stop?.(); if (this._plak) chrome.runtime.onMessage.removeListener(this._plak); if (this._rechts) document.removeEventListener('contextmenu', this._rechts, true); document.querySelectorAll('.owt-template-lijst, .owt-template-plak').forEach((n) => n.remove()); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
 });

@@ -74,6 +74,19 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   </div>
   <div id="fluent-default-layer-host"></div>
   <script>
+    // Zoals de echte Outlook (gemeten 2026-12-13): rechtsklik in het berichtveld = eigen menu, geen Chrome-menu.
+    document.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest('[contenteditable="true"][aria-label="Berichttekst"]')) return;
+      e.preventDefault();
+      document.getElementById('olmenu')?.remove();
+      const m = document.createElement('div');
+      m.id = 'olmenu'; m.setAttribute('role', 'menu');
+      m.style.cssText = 'position:fixed;left:' + e.clientX + 'px;top:' + e.clientY + 'px;background:#333;color:#fff';
+      m.innerHTML = '<div role="group"><div role="menuitem" aria-label="Emoji"><span><i>&#xe001;</i></span><span>Emoji</span></div>'
+        + '<div role="menuitem" aria-label="Plakken"><span><i>&#xe002;</i></span><span>Plakken</span></div></div>';
+      m.addEventListener('keydown', (k) => { if (k.key === 'Escape') m.remove(); });
+      document.body.append(m);
+    });
     window.geklikt = [];
     window.nieuw = 0;
     window.verzonden = 0;
@@ -105,7 +118,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     };
     tekenPillen();
     document.querySelector('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]').onclick = () => {
-      document.getElementById('opstellen').innerHTML = '<div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
+      document.getElementById('opstellen').innerHTML = '<div role="group"><span title="&#x2068;&#xE700;Vries, Jan de&#x200B;&#x2069;" role="button">Vries, Jan de</span>'
         + '<div aria-label="Aan" contenteditable="true"></div></div>'
         + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div>'
         + '<button aria-label="Verzenden" onclick="verstuur()">Verzenden</button>';
@@ -388,6 +401,24 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(200);
   const body3 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerText();
   check(body3.includes('voor|Hoi Jan de Vries,na'), `rechtermuisknop: template geplakt op de cursor (${body3.slice(0, 40)}…)`);
+
+  // Outlooks eigen rechtsklikmenu: "Template plakken" erin, lijst ernaast, plakken op de plek van de rechtsklik
+  await page.evaluate(() => { document.querySelector('#opstellen [aria-label="Berichttekst"]').innerHTML = '<p>aaaa bbbb</p>'; });
+  const p = page.locator('#opstellen [aria-label="Berichttekst"] p');
+  const pb = await p.boundingBox();
+  await page.mouse.click(pb.x + 2, pb.y + pb.height / 2, { button: 'right' });
+  await page.locator('#olmenu .owt-template-plak').waitFor({ timeout: 2000 }).catch(() => {});
+  check(await page.evaluate(() => { const i = document.querySelector('#olmenu .owt-template-plak'); return !!i && i.innerText.trim() === 'Template plakken' && !!i.querySelector('svg') && i.previousElementSibling?.getAttribute('aria-label') === 'Plakken'; }),
+    'Outlook-rechtsklikmenu: "Template plakken" met icoon onder Plakken');
+  await page.click('#olmenu .owt-template-plak');
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => !document.getElementById('olmenu') && document.querySelectorAll('.owt-template-lijst .owt-menu-item').length === 2),
+    'Outlook-rechtsklikmenu: menu dicht, lijst met templates open');
+  await page.click('.owt-template-lijst .owt-menu-item:has-text("Naam")');
+  await page.waitForTimeout(200);
+  const body4 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerText();
+  check(/^a{0,2}Hoi Jan de Vries,/.test(body4) && body4.includes('bbbb') && (await page.locator('.owt-template-lijst').count()) === 0,
+    `Outlook-rechtsklikmenu: template op de plek van de rechtsklik (${body4.slice(0, 40)}…)`);
 
   // To-Do router: kiest een lijst, vult Aan + deeplink/labels, verstuurt en archiveert
   await page.click('.owt-sec-todo .owt-btn');

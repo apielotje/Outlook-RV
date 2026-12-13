@@ -60,7 +60,11 @@ zelf bijwerken vanaf deze openbare repo.
   bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.
   In de modal ook beheer: per template ✎ bewerken en 🗑 verwijderen, onderaan "+ Nieuw template" (formulier naam +
   tekst); `bewaar()` schrijft `gegevens.templates` in chrome.storage.local.
-  Rechtermuisknop in een tekstveld: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
+  Outlook vangt de rechtsklik in het berichtveld zelf af (eigen menu: Emoji, Kopiëren, Knippen, Plakken, Plakopties,
+  Handtekening), dus het Chrome-menu komt daar NIET. Daarom zet `rechtsklik()` een kopie van Outlooks item Plakken
+  als "Template plakken" in dat menu; klik = menu dicht (Escape) en `.owt-template-lijst` ernaast; plakken op de plek
+  van de rechtsklik (`caretRangeFromPoint`). `ontvanger()` haalt onzichtbare tekens en icoontekens uit de naampil.
+  Daarnaast, voor andere tekstvelden: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
   background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het
   tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
