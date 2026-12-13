@@ -12,7 +12,7 @@ globalThis.GROEPEN = [
 
 globalThis.MODULES = [
   { id: 'opschonen', groep: 'interface', naam: 'Interface opschonen', uitleg: 'Verbergt overbodige knoppen (Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties) en de losse samenvat-knop, maakt antwoordknoppen icoon-only en past je eigen extra selectors uit Gegevens toe', sleutel: 'opschonen' },
-  { id: 'focus', groep: 'interface', naam: 'Focus-modus', uitleg: 'Knop ◧ Focus en Alt+Shift+F klappen de navigatie in en uit', sleutel: 'focus' },
+  { id: 'focus', groep: 'interface', naam: 'Focus-modus', uitleg: 'Knop ◧ Focus en Alt+Shift+F maken de mappenlijst smaller (alleen iconen) en verbergen het account', sleutel: 'focus' },
   { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do naast de labels: vult Aan en de body (deeplink + labels), verstuurt direct en archiveert de originele mail', sleutel: 'todo' },
   { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
   { id: 'deeplink', groep: 'mail', naam: 'Deeplink kopiëren', uitleg: 'Knop 🔗 kopieert de directe link (alleen het mail-ID) naar de open mail', sleutel: 'deeplink' },
@@ -50,7 +50,7 @@ globalThis.GEGEVENS = {
     { naam: 'Bedankt, kom erop terug', tekst: 'Beste {voornaam},\n\nBedankt voor je bericht. Ik kom er zo snel mogelijk bij je op terug.\n\nMet vriendelijke groet,\nRuben' },
   ],
   verbergen: [],
-  focusSelectors: ['[data-app-section="NavigationPane"]', '#LeftRail'],
+  focusSelectors: ['#LeftRail'],
 };
 
 /* todo+18-62@rubenkoops.nl */

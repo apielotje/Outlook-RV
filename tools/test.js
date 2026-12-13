@@ -10,7 +10,13 @@ const ext = path.resolve(__dirname, '..');
 // Berichtacties boven en Snelle acties onder, categoriseren met aria-label (tekst dubbel, geen title).
 const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="LeftRail">rail</div>
-  <div data-app-section="NavigationPane">navigatie</div>
+  <div data-app-section="NavigationPane">
+    <div id="account"><span>r.koops@ma-web.nl</span></div>
+    <div role="tree">
+      <div role="treeitem" id="folder-inbox"><svg width="12" height="12" aria-hidden="true"></svg><span>Postvak IN</span></div>
+      <div role="treeitem" id="folder-archief"><svg width="12" height="12" aria-hidden="true"></svg><span>Archiveren</span></div>
+    </div>
+  </div>
   <div id="RibbonRoot" data-app-section="Ribbon" role="region" aria-label="Lint">
     <div id="TopBar">
       <button id="bestand" role="button">Bestand</button>
@@ -354,11 +360,23 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
       && !document.getElementById('owt-label-stil')), 'label: menu na meerdere labels dicht');
 
-  // Focus-modus
+  // Focus-modus: smaller met alleen iconen, account verborgen
   await page.click('.owt-sec-focus .owt-btn');
-  check(!(await page.locator('[data-app-section="NavigationPane"]').isVisible()), 'focus-modus verbergt de navigatie');
+  check(await page.evaluate(() => {
+    const nav = document.querySelector('[data-app-section="NavigationPane"]');
+    const inbox = document.getElementById('folder-inbox');
+    return !!nav && nav.getBoundingClientRect().width <= 60
+      && inbox.innerText.trim() === ''
+      && (inbox.querySelector('svg')?.getBoundingClientRect().width || 0) > 0
+      && getComputedStyle(document.getElementById('account')).display === 'none';
+  }), 'focus-modus maakt de mappen smaller met alleen iconen en verbergt het account');
   await page.keyboard.press('Alt+Shift+F');
-  check(await page.locator('[data-app-section="NavigationPane"]').isVisible(), 'Alt+Shift+F zet hem weer uit');
+  check(await page.evaluate(() => {
+    const nav = document.querySelector('[data-app-section="NavigationPane"]');
+    return !!nav && nav.getBoundingClientRect().width > 60
+      && document.getElementById('folder-inbox').innerText.includes('Postvak IN')
+      && getComputedStyle(document.getElementById('account')).display !== 'none';
+  }), 'Alt+Shift+F zet hem weer uit');
 
   // Deeplink
   await page.click('.owt-sec-deeplink .owt-btn');

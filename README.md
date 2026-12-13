@@ -24,7 +24,7 @@ boven de geopende mail.
 | Module | Wat | Native basis |
 |---|---|---|
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
-| Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
+| Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` maakt de mappenlijst smaller (alleen iconen) en verbergt het account | CSS |
 | To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, verstuurt direct en archiveert het origineel | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |

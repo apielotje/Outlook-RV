@@ -198,3 +198,14 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
   box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
 }
 #owt-toast[hidden] { display: none; }
+
+/* Focus-modus: mappenlijst smaller met alleen iconen; de accountregel verdwijnt. */
+html[data-owt-focus] [data-app-section="NavigationPane"] {
+  flex: 0 0 56px !important;
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  overflow: hidden !important;
+}
+html[data-owt-focus] .owt-focus-tekst,
+html[data-owt-focus] .owt-focus-verberg { display: none !important; }

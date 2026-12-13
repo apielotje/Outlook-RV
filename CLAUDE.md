@@ -29,6 +29,8 @@ zelf bijwerken vanaf deze openbare repo.
   "Maak een samenvatting van dit e-mailbericht" (Copilot heeft die optie al) en maakt Beantwoorden/Allen
   beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
+  Maakt de mappenlijst 56px, verbergt de tekst in `[role="treeitem"]` (iconen blijven) en de accountregel met een
+  e-mailadres; `focusSelectors` geldt voor extra elementen (NavigationPane wordt daaruit gefilterd).
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
   native Doorsturen, typt het adres in Aan en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden"),
   zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de To-Do-parser). Daarna klikt hij Verzenden

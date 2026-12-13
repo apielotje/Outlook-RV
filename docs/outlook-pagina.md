@@ -25,6 +25,9 @@ bestand bijwerken, niet gokken.
 Er bestaan **geen** `[data-app-section="ConversationContainer"]`, `[data-app-section="ReadingPane"]`,
 `[data-app-section="ads"]` of `#owaadbar` (wel in `hulp.js`/`stijl.css`; kunnen blijven als reserve, ze doen nu niets).
 
+De focus-modus van de extensie maakt `[data-app-section="NavigationPane"]` 56px, verbergt de tekst in
+`[role="treeitem"]` (iconen blijven) en verbergt de accountregel met een e-mailadres.
+
 Andere stabiele id's: `#app`, `#appContainer`, `#mainApp`, `#MainModule`, `#TopBar`, `#BottomBar`, `#tablist`
 (lint-tabbladen), `#RightPaddle`, `#RibbonModeToggle`, `#mailListFilterMenu`, `#mailListSortMenu`,
 `#folderPaneDroppableContainer`, `#favoritesRoot`, `#owaSettingsBtn_container`, `#EmptyState_MainMessage`,
