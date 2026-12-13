@@ -33,7 +33,6 @@ Ext.register({
       }
     }
     if (links.length) {
-      menu.append(el('div', { class: 'owt-menu-groep', text: 'Eigen linkjes' }));
       for (const l of links) {
         menu.append(el('button', {
           class: 'owt-menu-item', type: 'button', role: 'menuitem', title: l.email, text: l.titel || l.email,
@@ -56,7 +55,11 @@ Ext.register({
     return el('div', { class: 'owt-dropdown' }, [knop, menu]);
   },
   async doorsturen(adres) {
-    const { L, aria, zichtbaar, wachtOp, zetWaarde, melding } = Hulp;
+    const { L, aria, zichtbaar, wachtOp, zetWaarde, melding, deeplink, mailId, categorieen } = Hulp;
+    const link = deeplink();
+    const id = mailId();
+    const labels = categorieen();   // nog vóór het opstelvenster de kop vervangt
+    if (!link || !id) { melding('Geen deeplink gevonden; mail niet verzonden.'); return; }
     const knop = Hulp.doorsturenKnop();
     if (!knop) { melding('Open eerst een mail om door te sturen.'); return; }
     knop.click();
@@ -72,7 +75,42 @@ Ext.register({
     aan.focus();
     if (aan.tagName === 'INPUT') zetWaarde(aan, `${adres};`);
     else document.execCommand('insertText', false, `${adres};`);
-    melding(`Doorsturen naar ${adres}: controleer en verstuur.`);
+
+    /* Bovenaan de body de deeplink en de labels, in een vaste vorm voor de To-Do-parser. */
+    const body = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
+    if (!body) { melding('Berichtveld niet gevonden; mail niet verzonden.'); return; }
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const html = `Deeplink: <a href="${esc(link)}">${esc(link)}</a><br>`
+      + `Labels: ${esc(JSON.stringify(labels))}<br><br>`;
+    body.focus();
+    const sel = getSelection();
+    const r = document.createRange();
+    r.setStart(body, 0);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    document.execCommand('insertHTML', false, html);
+
+    /* Meteen versturen. Lukt dat niet, dan blijft het venster staan en archiveren we niets. */
+    const verzend = await wachtOp(() => {
+      const b = Hulp.verzendKnop();
+      return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' ? b : null;
+    }, 5000);
+    if (!verzend) { melding('Verzendknop niet gevonden of nog niet actief; controleer en verstuur zelf.'); return; }
+    verzend.click();
+    const dicht = await wachtOp(() => {
+      const veld = document.querySelector(`${aria('[contenteditable="true"]', L.aan)},${aria('input', L.aan)}`);
+      return !veld || !zichtbaar(veld);
+    }, 8000);
+    if (!dicht) { melding('Verzenden lukte niet; controleer het opstelvenster.'); return; }
+
+    /* Alleen archiveren als we weer op dezelfde mail staan (voorkomt dat de volgende mail gearchiveerd wordt). */
+    const terug = await wachtOp(() => location.pathname.includes(id), 3000, 100);
+    if (!terug) { melding(`Mail verzonden naar ${adres}; origineel niet automatisch gearchiveerd.`); return; }
+    const archief = Hulp.archiefKnop();
+    if (!archief) { melding(`Mail verzonden naar ${adres}; archiveren niet gevonden.`); return; }
+    archief.click();
+    melding(`Mail verzonden naar ${adres} en gearchiveerd.`);
   },
   destroy() {
     this._stop?.();

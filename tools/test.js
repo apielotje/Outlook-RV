@@ -25,6 +25,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         <div id="1-tabpanel" role="tabpanel"><div id="outerRibbonContainer">
           <div role="toolbar" aria-label="Lint">
             <button aria-label="Nieuw" onclick="window.nieuw=(window.nieuw||0)+1">Nieuw</button>
+            <button aria-label="Archiveren" onclick="window.gearchiveerd=(window.gearchiveerd||0)+1">Archiveren</button>
             <button aria-label="Forward">Forward</button>
             <button aria-label="Categoriseren">Categoriseren</button>
             <button aria-label="Premium">Premium</button>
@@ -57,6 +58,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <script>
     window.geklikt = [];
     window.nieuw = 0;
+    window.verzonden = 0;
+    window.gearchiveerd = 0;
+    window.verstuurdAan = '';
+    window.verstuurdBody = '';
+    window.verstuur = () => {
+      window.verstuurdAan = document.querySelector('#opstellen [aria-label="Aan"]')?.textContent || '';
+      window.verstuurdBody = document.querySelector('#opstellen [aria-label="Berichttekst"]')?.innerHTML || '';
+      window.verzonden++;
+      document.getElementById('opstellen').innerHTML = '';
+    };
     /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
      * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
     window.opMail = new Set(['LD']);
@@ -74,7 +85,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     document.querySelector('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]').onclick = () => {
       document.getElementById('opstellen').innerHTML = '<div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
         + '<div aria-label="Aan" contenteditable="true"></div></div>'
-        + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div>';
+        + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div>'
+        + '<button aria-label="Verzenden" onclick="verstuur()">Verzenden</button>';
     };
     /* Zoals de echte Outlook (gemeten 2026-12-13): het menu blijft na het sluiten in de DOM staan, de omlijsting met
      * zwarte achtergrond krijgt dan visibility:hidden; open/dicht staat in aria-expanded van de knop; een klik op een
@@ -285,18 +297,25 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1 && await page.locator('#owt-rv-balk .owt-sec-focus').count() === 1, 'geen duplicaten na een DOM-wijziging');
 
-  // To-Do router
-  await page.click('.owt-sec-todo .owt-btn');
-  await page.click('.owt-menu-item:has-text("Backlog")');
-  await page.waitForFunction(() => document.querySelector('[aria-label="Aan"]')?.textContent.includes('@'), null, { timeout: 5000 }).catch(() => {});
-  check((await page.locator('[aria-label="Aan"]').textContent()) === 'todo+18-62@voorbeeld.nl;', 'To-Do: doorsturen met todo+18-62@… in Aan');
-
-  // Templates
+  // Templates in een vers doorstuurvenster
+  await page.click('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]');
   await page.locator('.owt-templatebalk select').waitFor({ timeout: 3000 }).catch(() => {});
   check(await page.locator('.owt-templatebalk').count() === 1, 'templatekeuze boven het berichtveld');
   await page.selectOption('.owt-templatebalk select', '0');
   const body = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
+
+  // To-Do router: kiest een lijst, vult Aan + deeplink/labels, verstuurt en archiveert
+  await page.click('.owt-sec-todo .owt-btn');
+  await page.click('.owt-menu-item:has-text("Backlog")');
+  await page.waitForFunction(() => window.verzonden === 1 && window.gearchiveerd === 1, null, { timeout: 10000 }).catch(() => {});
+  check(await page.evaluate(() => window.verstuurdAan.includes('todo+18-62@voorbeeld.nl')), 'To-Do: adres in Aan');
+  check(await page.evaluate(() => window.verstuurdBody.includes('Deeplink:')
+    && window.verstuurdBody.includes('/mail/deeplink/read/AAMk%3D')), 'To-Do: deeplink in de body');
+  check(await page.evaluate(() => window.verstuurdBody.includes('Labels: [')
+    && window.verstuurdBody.includes('LD')), 'To-Do: labels uit de mail in de body');
+  check(await page.evaluate(() => window.verzonden === 1), 'To-Do: mail direct verzonden');
+  check(await page.evaluate(() => window.gearchiveerd === 1), 'To-Do: originele mail daarna gearchiveerd');
 
   // Labelen via native Categoriseren (menu blijft onzichtbaar voor de gebruiker)
   // Klik en meet in één keer: het labelen zelf loopt asynchroon, de kleur moet er al direct zijn

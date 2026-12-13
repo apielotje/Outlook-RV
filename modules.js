@@ -13,7 +13,7 @@ globalThis.GROEPEN = [
 globalThis.MODULES = [
   { id: 'opschonen', groep: 'interface', naam: 'Interface opschonen', uitleg: 'Verbergt overbodige knoppen (Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties) en de losse samenvat-knop, maakt antwoordknoppen icoon-only en past je eigen extra selectors uit Gegevens toe', sleutel: 'opschonen' },
   { id: 'focus', groep: 'interface', naam: 'Focus-modus', uitleg: 'Knop ◧ Focus en Alt+Shift+F klappen de navigatie in en uit', sleutel: 'focus' },
-  { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do naast de labels: stuurt de mail door naar een gekozen lijst of eigen linkje (jij controleert en verstuurt)', sleutel: 'todo' },
+  { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do naast de labels: vult Aan en de body (deeplink + labels), verstuurt direct en archiveert de originele mail', sleutel: 'todo' },
   { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
   { id: 'deeplink', groep: 'mail', naam: 'Deeplink kopiëren', uitleg: 'Knop 🔗 kopieert de directe link (alleen het mail-ID) naar de open mail', sleutel: 'deeplink' },
   { id: 'templates', groep: 'opstellen', naam: 'Templates', uitleg: 'Keuzelijst boven het berichtveld; vult {naam}, {voornaam}, {achternaam}, {email} en {datum} in', sleutel: 'templates' },

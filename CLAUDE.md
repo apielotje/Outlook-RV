@@ -11,9 +11,10 @@ zelf bijwerken vanaf deze openbare repo.
 - `kern.js` (`Ext`: register, klaar, volg, isAan, draai, start; `Ext.gegevens`). Wijziging in sync of in
   local.gegevens = opnieuw draaien (update van actieve modules).
 - `hulp.js` (`Hulp`): aria-labels NL/EN in `L`, LEESWEERGAVE, wachtOp, zetWaarde (React-input), toets, melding
-  (`#owt-toast`), knop. Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels, To-Do, deeplink)
-  en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een eigen
-  `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
+  (`#owt-toast`), knop, `deeplink()`/`mailId()` (alleen het ID uit de URL), `categorieen()` (labels op de mail),
+  `verzendKnop()`/`archiefKnop()`. Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels,
+  To-Do, deeplink) en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een
+  eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
 - `modules/lint.js` (niet in MODULES, altijd aan): eigen lint-tab "RV" vóór Start (`#tablist`), staat standaard aan;
   verbergt de native lintinhoud via `html[data-owt-rv]` en toont de slanke RV-balk. Een klik op een native tab zet
   hem weer uit; op RV krijgen de native tabs `aria-selected="false"` en geen actieve styling (stijl.css).
@@ -21,15 +22,16 @@ zelf bijwerken vanaf deze openbare repo.
   `button[aria-label="Nieuw"|"New"]` van Outlook, zodat opstellen vanuit de RV-tab werkt.
 - `modules/todo-beheer.js` (niet in MODULES, altijd aan): To-Do-icoon (`img/todo-32x32.png`) naast ⚙ in de RV-balk.
   Menu toont de borden/lijsten en `gegevens.todo.links` (titel + e-mailadres), en kan eigen linkjes toevoegen of
-  verwijderen. Alleen lokaal in chrome.storage.local; de router (`todo.js`) toont ze als "Eigen linkjes".
+  verwijderen. Alleen lokaal in chrome.storage.local; de router (`todo.js`) toont ze als losse items.
 - `modules/opschonen.js`: verberg-lijst staat in stijl.css onder `html:not([data-owt-schoon-uit])` (geen flikkering);
   uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`. Verbergt de losse knop
   "Maak een samenvatting van dit e-mailbericht" (Copilot heeft die optie al) en maakt Beantwoorden/Allen
   beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
-- `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes); `Hulp.doorsturenKnop()` klikt
-  native Doorsturen, wacht op leeg veld Aan (contenteditable of input) en typt `adres;` (execCommand insertText).
-  Versturen doe je zelf.
+- `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
+  native Doorsturen, vult `adres;` in Aan en zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de
+  To-Do-parser). Daarna klikt hij Verzenden en archiveert hij de originele mail alleen als de URL nog hetzelfde
+  mail-ID heeft; lukt verzenden niet, dan wordt er niets gearchiveerd.
 - `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
   native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
   mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.

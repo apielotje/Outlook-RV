@@ -17,6 +17,8 @@
     berichttekst: ['Message body', 'Berichttekst', 'Hoofdtekst van bericht'],
     berichtacties: ['Message actions', 'Berichtacties'],
     snelleActies: ['Quick actions', 'Snelle acties'],
+    verzenden: ['Send', 'Verzenden'],
+    archiveren: ['Archive', 'Archiveren'],
   };
 
   /* Leesweergave; zo slaan we de knop Doorsturen in het lint over. */
@@ -130,6 +132,39 @@
     return (inActies.length ? inActies : boven.length ? boven : kandidaten)[0] || null;
   }
 
+  /* Mail-ID en deeplink uit de adresbalk; alleen het ID, geen mailinhoud. */
+  function mailId() {
+    const m = location.pathname.match(/\/id\/([^/?#]+)/);
+    return m ? m[1] : null;
+  }
+  function deeplink() {
+    const id = mailId();
+    return id ? `${location.origin}/mail/deeplink/read/${encodeURIComponent(decodeURIComponent(id))}` : null;
+  }
+
+  /* Categorieën die nu op de open mail staan. De pillen van de extensie zijn meteen bij; anders de native pillen. */
+  function categorieen() {
+    const pillen = [...document.querySelectorAll('.owt-kopbalk .owt-pil')];
+    if (pillen.length) {
+      return [...new Set(pillen.filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => (b.dataset.naam || '').trim()).filter(Boolean))];
+    }
+    const onderwerp = onderwerpen()[0];
+    const kop = onderwerp?.parentElement;
+    if (!kop) return [];
+    return [...new Set([...kop.querySelectorAll('[id^="fui-InteractionTag-"]')]
+      .map((tag) => (tag.querySelector('button span')?.textContent || '').trim())
+      .filter(Boolean))];
+  }
+
+  function verzendKnop() {
+    return eerste(document, aria('button', L.verzenden));
+  }
+  function archiefKnop() {
+    const b = eerste(document, aria('button', L.archiveren));
+    return b && !b.disabled ? b : null;
+  }
+
   /* De slanke RV-balk onder de eigen lint-tab. Staat in de native tabpanel; maakt hem als hij er nog niet is. */
   function rvbalk() {
     let balk = document.getElementById('owt-rv-balk');
@@ -155,5 +190,5 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, rvbalk, sectie, weg };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg };
 })();

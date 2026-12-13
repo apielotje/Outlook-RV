@@ -25,13 +25,23 @@ boven de geopende mail.
 |---|---|---|
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
-| To-Do router | Menu ✓ To-Do naast de labels: stuurt door naar een lijst of eigen linkje; jij verstuurt | Doorsturen |
+| To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, verstuurt direct en archiveert het origineel | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |
 | Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
 Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in
 Chrome, niet in deze openbare repo.
+
+### To-Do-parser
+Een doorgestuurde To-Do-mail begint met twee regels die je parser kan uitlezen:
+
+```
+Deeplink: https://outlook.cloud.microsoft/mail/deeplink/read/<ItemID>
+Labels: ["SOB","Project"]
+```
+
+De labels komen uit de categorieën die op de originele mail staan. Daarna volgt de doorgestuurde mail.
 
 ## Bijwerken
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan krijgt

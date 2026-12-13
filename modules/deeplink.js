@@ -16,9 +16,6 @@ Ext.register({
       })));
     }
   },
-  link() {
-    const m = location.pathname.match(/\/id\/([^/?#]+)/);
-    return m ? `${location.origin}/mail/deeplink/read/${encodeURIComponent(decodeURIComponent(m[1]))}` : null;
-  },
+  link() { return Hulp.deeplink(); },
   destroy() { this._stop?.(); Hulp.weg('deeplink'); },
 });
