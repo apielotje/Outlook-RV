@@ -126,6 +126,8 @@ meekleuren met licht/donker, bv. `background: var(--colorNeutralBackground1, Can
 
 Kandidaten om te verbergen die er wel zijn: `[data-app-section="CopilotDabRibbon"]`, `[data-app-section="UpsellBannerSection"]`,
 lintknoppen "Viva Insights", "Delen met Teams", app-balkknoppen "Copilot Chat", "Org Explorer", "Nieuwsbrieven".
+Sinds 0.4.2 verbergt de extensie ook "Viva Insights" en "Apps"/"Alle apps"; Beantwoorden, Allen beantwoorden en
+Doorsturen in `[role=toolbar][aria-label="Berichtacties"]` tonen alleen hun icoon.
 
 ## Afwijkingen (in 0.2.0; opgelost in 0.2.1)
 

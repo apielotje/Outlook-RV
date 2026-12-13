@@ -16,7 +16,8 @@ zelf bijwerken vanaf deze openbare repo.
   Elke module zet een eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
 - `modules/opschonen.js`: verberg-lijst staat in stijl.css onder `html:not([data-owt-schoon-uit])` (geen flikkering);
   uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`. Kort ook de lange knoptekst
-  "Maak een samenvatting van dit e-mailbericht" in tot "Samenvatten" (ook aria-label/title; React zet het soms terug).
+  "Maak een samenvatting van dit e-mailbericht" in tot "Samenvatten" (ook aria-label/title; React zet het soms terug)
+  en maakt Beantwoorden/Allen beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
 - `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
   en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.

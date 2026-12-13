@@ -13,11 +13,18 @@ html:not([data-owt-schoon-uit]) :is(
   [aria-label="Nu vergaderen"],
   [aria-label="Mijn dag"],
   [aria-label="My Day"],
+  [aria-label="Viva Insights"],
+  [aria-label="Apps"],
+  [aria-label="Alle apps"],
+  [aria-label="All apps"],
   [data-app-section="ads"],
   #owaadbar
 ) {
   display: none !important;
 }
+
+/* Door opschonen verborgen knoptekst (bijv. bij Beantwoorden/Doorsturen: alleen het icoon). */
+.owt-alleen-icoon-verborgen { display: none !important; }
 
 /* 2. Eigen elementen (prefix owt-) */
 .owt-bar, #owt-lijstbalk {

@@ -19,7 +19,7 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 ## Functies
 | Module | Wat | Native basis |
 |---|---|---|
-| Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, advertenties + je eigen selectors, en kort lange knopteksten in (zonder flikkering) | CSS |
+| Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties + je eigen selectors; antwoordknoppen icoon-only; korte knopteksten (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
 | To-Do router | Menu ✓ To-Do bij een open mail: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |

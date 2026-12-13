@@ -15,6 +15,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     <button aria-label="Forward">Forward</button>
     <button aria-label="Categoriseren">Categoriseren</button>
     <button aria-label="Premium">Premium</button>
+    <button aria-label="Viva Insights">Viva Insights</button>
+    <button aria-label="Apps">Apps</button>
     <button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>
   </div></div>
   <div id="OwaTitleBar"><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
@@ -23,7 +25,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     <div id="ReadingPaneContainerId"><div role="main" aria-label="Leesvenster">
       <div data-app-section="ItemContainer">
         <div id="kop"><span role="heading" id="CONV_test_SUBJECT" title="Onderwerp">Onderwerp</span></div>
-        <div role="toolbar" aria-label="Berichtacties"><button aria-label="Beantwoorden">Beantwoorden</button><button aria-label="Doorsturen">Doorsturen</button></div>
+        <div role="toolbar" aria-label="Berichtacties">
+          <button aria-label="Beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Beantwoorden</span></button>
+          <button aria-label="Allen beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Allen beantwoorden</span></button>
+          <button aria-label="Doorsturen"><svg width="12" height="12" aria-hidden="true"></svg><span>Doorsturen</span></button>
+        </div>
         <div role="document" aria-label="Berichttekst"><p>tekst</p></div>
         <div role="toolbar" aria-label="Snelle acties"><button role="menuitem" aria-label="Doorsturen">Doorsturen</button></div>
       </div>
@@ -150,6 +156,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.locator('.owt-sec-todo').waitFor({ timeout: 5000 }).catch(() => {});
 
   check(!(await page.locator('[aria-label="Premium"]').isVisible()), 'opschonen: Premium verborgen');
+  check(!(await page.locator('[aria-label="Viva Insights"]').isVisible()), 'opschonen: Viva Insights verborgen');
+  check(!(await page.locator('[aria-label="Apps"]').isVisible()), 'opschonen: Apps verborgen');
+  for (const naam of ['Beantwoorden', 'Allen beantwoorden', 'Doorsturen']) {
+    const knop = page.locator(`[role="toolbar"][aria-label="Berichtacties"] button[aria-label="${naam}"]`);
+    check((await knop.innerText()).trim() === '' && await knop.locator('svg').isVisible(),
+      `opschonen: ${naam} toont alleen het icoon`);
+  }
   await page.waitForFunction(() => document.querySelector('#samenvat')?.textContent.trim() === 'Samenvatten', null, { timeout: 3000 }).catch(() => {});
   check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen: lange knoptekst ingekort');
   check((await page.locator('#samenvat').getAttribute('aria-label')) === 'Samenvatten', 'opschonen: aria-label mee ingekort');
@@ -249,10 +262,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.locator('.owt-sec-todo').count() === 0, 'To-Do uit: menu weg');
   check(await page.locator('[aria-label="Premium"]').isVisible(), 'opschonen uit: Premium weer zichtbaar');
   check((await page.locator('#samenvat').textContent()).includes('Maak een samenvatting'), 'opschonen uit: knoptekst weer lang');
+  check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen uit: knopteksten weer zichtbaar');
   await sw.evaluate(() => chrome.storage.sync.set({ todo: true, opschonen: true }));
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
   check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen weer aan: knoptekst weer kort');
+  check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).trim() === '', 'opschonen weer aan: weer icoon-only');
 
   // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad
   const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);

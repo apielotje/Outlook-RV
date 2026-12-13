@@ -21,12 +21,25 @@
   for (const n of document.querySelectorAll('[data-app-section]')) uit.push(`${n.dataset.appSection}: ${desc(n)} ${vis(n) ? rect(n) : 'verborgen'}`);
 
   uit.push('\n## Landmarks en toolbars');
-  for (const n of document.querySelectorAll('[role=main],[role=navigation],[role=region],[role=complementary],[role=search],[role=toolbar],[role=tablist],[role=tree],[role=listbox],[role=document],[role=menu],[role=dialog]')) {
+  for (const n of document.querySelectorAll('[role=main],[role=navigation],[role=region],[role=complementary],[role=search],[role=toolbar],[role=tablist],[role=tabpanel],[role=tree],[role=listbox],[role=document],[role=menu],[role=dialog]')) {
     if (!priv(n) && vis(n)) uit.push(`${desc(n)} in=${n.parentElement?.closest('[data-app-section]')?.dataset.appSection || '-'} ${rect(n)}`);
   }
 
   uit.push('\n## Id\'s (alleen leesbare)');
   uit.push([...new Set([...document.querySelectorAll('[id]')].map((n) => n.id).filter((i) => /^[A-Za-z_-]{3,40}$/.test(i)))].join(' '));
+
+  uit.push('\n## Lint-structuur');
+  const lint = document.querySelector('[data-app-section="Ribbon"]') || document.getElementById('RibbonRoot');
+  const toonBoom = (n, diep = 0) => {
+    if (diep > 5) return;
+    uit.push(`${'  '.repeat(diep)}${desc(n)}${n.id === 'tablist' ? ' [tablist]' : ''}`);
+    for (const c of n.children) toonBoom(c, diep + 1);
+  };
+  if (lint) {
+    toonBoom(lint);
+    const tabs = [...document.querySelectorAll('#tablist [role=tab]')];
+    uit.push(`tabs: ${tabs.map((t) => `${(t.textContent || '').trim()}${t.getAttribute('aria-selected') === 'true' ? '*' : ''}`).join(' | ')}`);
+  } else uit.push('geen lint gevonden');
 
   uit.push('\n## Knoppen en velden per gebied');
   const groepen = {};
