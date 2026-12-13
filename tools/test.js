@@ -15,6 +15,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     <button aria-label="Forward">Forward</button>
     <button aria-label="Categoriseren">Categoriseren</button>
     <button aria-label="Premium">Premium</button>
+    <button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>
   </div></div>
   <div id="OwaTitleBar"><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
   <div id="lijstgebied">
@@ -149,6 +150,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.locator('.owt-sec-todo').waitFor({ timeout: 5000 }).catch(() => {});
 
   check(!(await page.locator('[aria-label="Premium"]').isVisible()), 'opschonen: Premium verborgen');
+  await page.waitForFunction(() => document.querySelector('#samenvat')?.textContent.trim() === 'Samenvatten', null, { timeout: 3000 }).catch(() => {});
+  check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen: lange knoptekst ingekort');
+  check((await page.locator('#samenvat').getAttribute('aria-label')) === 'Samenvatten', 'opschonen: aria-label mee ingekort');
   check(await page.locator('.owt-mailbalk').count() === 1, 'één balk bij de geopende mail (niet bij Doorsturen in het lint)');
   check(await page.evaluate(() => {
     const balk = document.querySelector('.owt-mailbalk');
@@ -244,9 +248,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 0, 'To-Do uit: menu weg');
   check(await page.locator('[aria-label="Premium"]').isVisible(), 'opschonen uit: Premium weer zichtbaar');
+  check((await page.locator('#samenvat').textContent()).includes('Maak een samenvatting'), 'opschonen uit: knoptekst weer lang');
   await sw.evaluate(() => chrome.storage.sync.set({ todo: true, opschonen: true }));
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
+  check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen weer aan: knoptekst weer kort');
 
   // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad
   const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);

@@ -11,7 +11,7 @@ globalThis.GROEPEN = [
 ];
 
 globalThis.MODULES = [
-  { id: 'opschonen', groep: 'interface', naam: 'Interface opschonen', uitleg: 'Verbergt overbodige knoppen (Premium, Nu vergaderen, Mijn dag, advertenties) en je eigen extra selectors uit Gegevens', sleutel: 'opschonen' },
+  { id: 'opschonen', groep: 'interface', naam: 'Interface opschonen', uitleg: 'Verbergt overbodige knoppen (Premium, Nu vergaderen, Mijn dag, advertenties), kort lange knopteksten in en past je eigen extra selectors uit Gegevens toe', sleutel: 'opschonen' },
   { id: 'focus', groep: 'interface', naam: 'Focus-modus', uitleg: 'Knop ◧ Focus en Alt+Shift+F klappen de navigatie in en uit', sleutel: 'focus' },
   { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do: stuurt de mail door naar todo+{bord}-{lijst}@… (jij controleert en verstuurt)', sleutel: 'todo' },
   { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
