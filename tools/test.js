@@ -15,12 +15,15 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div role="region" aria-label="Navigatiedeelvenster" style="display:flex;flex-direction:column;width:246px;height:300px">
     <div data-app-section="NavigationPane" style="display:flex;flex:1 1 auto">
       <div style="overflow:auto;padding-left:8px;flex:1 1 auto">
-        <div id="account"><span>r.koops@ma-web.nl</span></div>
         <div role="tree">
           <div role="treeitem" id="kop-favorieten" aria-level="1" aria-expanded="true"><button aria-hidden="true"><i aria-hidden="true">&#xe488;</i></button><span>Favorieten</span></div>
           <div role="treeitem" aria-level="2" id="folder-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span><span>65</span></div>
           <div role="treeitem" aria-level="2" id="folder-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archiveren</span></div>
           <div role="treeitem" aria-level="2" id="folder-label" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
+          <div role="treeitem" id="account" aria-level="1" aria-expanded="true"><span>r.koops@ma-web.nl</span></div>
+          <div role="treeitem" aria-level="2" id="alle-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span></div>
+          <div role="treeitem" aria-level="2" id="alle-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archief</span></div>
+          <div role="treeitem" id="kop-groepen" aria-level="1"><span>Ga naar Groepen</span></div>
         </div>
       </div>
     </div>
@@ -405,20 +408,24 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     const regio = nav.parentElement.getBoundingClientRect();
     const inbox = document.getElementById('folder-inbox');
     const icoon = inbox.querySelector('i');
-    return regio.width >= 120 && regio.width <= 135 && nav.getBoundingClientRect().height > 200
+    return regio.width >= 190 && regio.width <= 210 && nav.getBoundingClientRect().height > 200
       && inbox.querySelector(':scope > span').innerText.includes('Postvak IN')
       && inbox.querySelector(':scope > span').getClientRects().length > 0
       && icoon.getBoundingClientRect().width > 0 && icoon.textContent === '\uf282'
-      && document.getElementById('account').innerText.trim() === ''
+      && getComputedStyle(document.getElementById('account')).display === 'none'
+      && getComputedStyle(document.getElementById('alle-inbox')).display === 'none'
+      && getComputedStyle(document.getElementById('alle-archief')).display === 'none'
       && getComputedStyle(document.getElementById('LeftRail')).display === 'none'
       && getComputedStyle(document.getElementById('kop-favorieten')).display === 'none';
-  }), `focus-modus: mappenkolom smal (op de ouder), volle hoogte, icoon + naam zichtbaar; account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), JSON.stringify(document.getElementById('account').innerText), getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
+  }), `focus-modus: mappenkolom 200px (op de ouder), volle hoogte, icoon + naam zichtbaar; account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), getComputedStyle(document.getElementById('account')).display, getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
   await page.keyboard.press('Alt+Shift+F');
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
     return !!nav && nav.parentElement.getBoundingClientRect().width > 200
       && document.getElementById('folder-inbox').innerText.includes('Postvak IN')
-      && document.getElementById('account').innerText.includes('@');
+      && document.getElementById('account').innerText.includes('@')
+      && getComputedStyle(document.getElementById('alle-inbox')).display !== 'none'
+      && getComputedStyle(document.getElementById('alle-archief')).display !== 'none';
   }), 'Alt+Shift+F zet hem weer uit');
 
   // Deeplink

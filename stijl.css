@@ -206,10 +206,10 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
  * flex-kolom); een flex-basis op NavigationPane zelf maakt hem 56 px HOOG. Map = treeitem > div (icoon, 54 px breed
  * met het teken gecentreerd) + span(s) tekst; label = treeitem > div > i[data-icon-name=TagIconBundle] + span naam. */
 html[data-owt-focus] :has(> [data-app-section="NavigationPane"]) {
-  flex: 0 0 128px !important;
-  width: 128px !important;
-  min-width: 128px !important;
-  max-width: 128px !important;
+  flex: 0 0 200px !important;
+  width: 200px !important;
+  min-width: 200px !important;
+  max-width: 200px !important;
 }
 html[data-owt-focus] [data-app-section="NavigationPane"] {
   flex: 1 1 auto !important;
@@ -246,3 +246,4 @@ html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-
   flex: 1 1 auto; min-width: 0;
 }
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }
+html[data-owt-focus] .owt-focus-account-inhoud { display: none !important; }

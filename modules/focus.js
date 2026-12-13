@@ -65,15 +65,22 @@ Ext.register({
     this.verbergAccount(nav);
   },
   verbergAccount(nav) {
-    if (nav.querySelector('.owt-focus-account')) return;
     for (const el of nav.querySelectorAll('button, [role="button"], [role="treeitem"], [role="heading"], div, span')) {
-      const tekst = (el.innerText || '').trim();
+      const tekst = (el.textContent || '').trim();
       if (!tekst || tekst.length > 80) continue;
       if (!/[^\s@]+@[^\s@]+\.[^\s@]+/.test(tekst)) continue;
       /* Het kleinste element met het adres nemen, niet een ouder die ook alle mappen bevat. */
-      if ([...el.children].some((k) => /[^\s@]+@[^\s@]+\.[^\s@]+/.test(k.innerText || ''))) continue;
+      if ([...el.children].some((k) => /[^\s@]+@[^\s@]+\.[^\s@]+/.test((k.textContent || '').trim()))) continue;
       const doel = el.closest('button, [role="button"], [role="treeitem"]') || el;
       doel.classList.add('owt-focus-account', 'owt-focus-verberg');
+      /* De inhoud onder het account (alle mappen) zijn broers tot de volgende kopregel (aria-level="1"). */
+      const rij = doel.closest('[role="treeitem"]');
+      if (rij) {
+        for (let n = rij.nextElementSibling; n; n = n.nextElementSibling) {
+          if (n.matches?.('[role="treeitem"][aria-level="1"]')) break;
+          n.classList.add('owt-focus-account-inhoud');
+        }
+      }
       return;
     }
   },
@@ -85,6 +92,7 @@ Ext.register({
     document.querySelectorAll('.owt-focus-label').forEach((n) => { n.classList.remove('owt-focus-label'); n.style.removeProperty('--owt-label-kleur'); });
     if (alleenResten) return;
     document.querySelectorAll('.owt-focus-account').forEach((n) => n.classList.remove('owt-focus-account', 'owt-focus-verberg'));
+    document.querySelectorAll('.owt-focus-account-inhoud').forEach((n) => n.classList.remove('owt-focus-account-inhoud'));
   },
   destroy(Ext) {
     this._stop?.();
