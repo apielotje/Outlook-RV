@@ -348,6 +348,23 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(body2.startsWith('Hoi Jan de Vries,'), `Templates: [naam] wordt de geadresseerde (${body2.slice(0, 30)}…)`);
   check(await page.evaluate(() => !document.querySelector('.owt-modal')), 'Templates: modal sluit na kiezen');
 
+  // Rechtermuisknop > Template plakken: menu-items in de achtergrond, plakken op de plek van de cursor
+  check(await sw.evaluate(() => new Promise((ok) => chrome.contextMenus.update('owt-template-1', {}, () => ok(!chrome.runtime.lastError)))),
+    'rechtermuisknop: menu "Template plakken" met de templates bestaat');
+  await page.evaluate(() => {
+    const v = document.querySelector('#opstellen [aria-label="Berichttekst"]');
+    v.innerHTML = '<p>voor|na</p>';
+    const t = v.querySelector('p').firstChild; const r = document.createRange(); r.setStart(t, 5); r.collapse(true);
+    v.focus(); getSelection().removeAllRanges(); getSelection().addRange(r);
+  });
+  await sw.evaluate(async () => {
+    const { outlookTabs = [] } = await chrome.storage.local.get('outlookTabs'); const tab = { id: outlookTabs[outlookTabs.length - 1] };
+    await chrome.tabs.sendMessage(tab.id, { type: 'template-plakken', index: 1 });
+  });
+  await page.waitForTimeout(200);
+  const body3 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerText();
+  check(body3.includes('voor|Hoi Jan de Vries,na'), `rechtermuisknop: template geplakt op de cursor (${body3.slice(0, 40)}…)`);
+
   // To-Do router: kiest een lijst, vult Aan + deeplink/labels, verstuurt en archiveert
   await page.click('.owt-sec-todo .owt-btn');
   await page.click('.owt-menu-item:has-text("Backlog")');

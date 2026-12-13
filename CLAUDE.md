@@ -58,6 +58,9 @@ zelf bijwerken vanaf deze openbare repo.
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
   bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.
+  Rechtermuisknop in een tekstveld: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
+  background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het
+  tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.

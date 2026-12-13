@@ -73,3 +73,26 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welkom.html') });
 });
 chrome.runtime.onStartup.addListener(() => { GH.controleer(); herlaadNaUpdate().catch(() => {}); });
+
+/* Rechtermuisknop in een tekstveld van Outlook: "Template plakken" met per template een item. De lijst volgt
+ * chrome.storage.local `gegevens.templates`; de klik gaat naar modules/templates.js in dat tabblad. */
+const OUTLOOK = ['https://outlook.cloud.microsoft/*', 'https://outlook.office.com/*', 'https://outlook.live.com/*'];
+let menuWacht = Promise.resolve();
+function bouwTemplateMenu() {
+  menuWacht = menuWacht.then(async () => {
+    await chrome.contextMenus.removeAll();
+    const { gegevens } = await chrome.storage.local.get('gegevens');
+    const lijst = Array.isArray(gegevens?.templates) ? gegevens.templates : [];
+    const basis = { contexts: ['editable'], documentUrlPatterns: OUTLOOK };
+    chrome.contextMenus.create({ ...basis, id: 'owt-template', title: 'Template plakken', enabled: lijst.length > 0 });
+    lijst.forEach((t, i) => chrome.contextMenus.create({ ...basis, id: `owt-template-${i}`, parentId: 'owt-template', title: String(t?.naam || `Template ${i + 1}`).slice(0, 60) }));
+  }).catch(() => {});
+}
+chrome.runtime.onInstalled.addListener(bouwTemplateMenu);
+chrome.runtime.onStartup.addListener(bouwTemplateMenu);
+chrome.storage.onChanged.addListener((w, gebied) => { if (gebied === 'local' && w.gegevens) bouwTemplateMenu(); });
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  const m = /^owt-template-(\d+)$/.exec(String(info.menuItemId));
+  if (!m || tab?.id == null) return;
+  chrome.tabs.sendMessage(tab.id, { type: 'template-plakken', index: Number(m[1]) }, { frameId: info.frameId ?? 0 }).catch(() => {});
+});

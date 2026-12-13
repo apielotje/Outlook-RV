@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Outlook RV",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Eigen hulpmiddelen voor Outlook Web: opschonen, To-Do router, templates en snelle categorieën. Draait lokaal in je browser.",
   "minimum_chrome_version": "114",
   "permissions": [
     "storage",
     "sidePanel",
-    "alarms"
+    "alarms",
+    "contextMenus"
   ],
   "action": {
     "default_title": "Outlook RV"

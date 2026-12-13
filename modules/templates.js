@@ -6,6 +6,22 @@ Ext.register({
   init(Ext) {
     this._stop = Ext.volg(() => this.plaats(Ext));
     Ext.klaar(() => this.plaats(Ext));
+    /* Rechtermuisknop > Template plakken (menu in background.js): op de plek van de cursor in het berichtveld. */
+    this._plak = (b) => {
+      if (b?.type !== 'template-plakken') return;
+      const t = (Ext.gegevens.templates || [])[b.index];
+      if (t) this.plakBijCursor(t);
+    };
+    chrome.runtime.onMessage.addListener(this._plak);
+  },
+  plakBijCursor(template) {
+    const { L, aria, zichtbaar, melding } = Hulp;
+    const velden = [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar);
+    const sel = getSelection();
+    const hier = sel.rangeCount ? sel.anchorNode : null;
+    const veld = velden.find((v) => hier && v.contains(hier)) || velden.find((v) => v.contains(document.activeElement)) || velden[0];
+    if (!veld) { melding('Klik eerst in het bericht.'); return; }
+    this.invoegen(veld, template, !!(hier && veld.contains(hier)));
   },
   update(Ext) { this.opruimen(); this.plaats(Ext); },
   plaats(Ext) {
@@ -102,7 +118,7 @@ Ext.register({
     return this.ontvanger(pil || (veld.value || veld.textContent || '').split(';')[0]);
   },
 
-  invoegen(veld, template) {
+  invoegen(veld, template, bijCursor = false) {
     const root = veld.closest('[role="main"], [role="dialog"], form') || document;
     const vars = { ...this.eersteOntvanger(root), datum: new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) };
     const tekst = template.tekst.replace(/\{(\w+)\}|\[(\w+)\]/g, (alles, a, b) => {
@@ -110,17 +126,17 @@ Ext.register({
       return k in vars && vars[k] ? vars[k] : alles;
     });
     const html = tekst.split('\n').map((r) => r.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)).join('<br>');
-    veld.focus();
     const sel = getSelection();
-    const r = document.createRange();
-    r.setStart(veld, 0);
-    r.collapse(true);
+    const bewaard = bijCursor && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    veld.focus();
+    const r = bewaard || document.createRange();
+    if (!bewaard) { r.setStart(veld, 0); r.collapse(true); }
     sel.removeAllRanges();
     sel.addRange(r);
-    document.execCommand('insertHTML', false, `${html}<br>`);
+    document.execCommand('insertHTML', false, bewaard ? html : `${html}<br>`);
     if (/\{\w+\}|\[\w+\]/.test(tekst)) Hulp.melding('Let op: niet alle variabelen konden worden ingevuld.');
   },
 
   opruimen() { document.querySelectorAll('.owt-templatebalk').forEach((n) => n.remove()); },
-  destroy() { this._stop?.(); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
+  destroy() { this._stop?.(); if (this._plak) chrome.runtime.onMessage.removeListener(this._plak); this.opruimen(); Hulp.weg('templates'); document.querySelectorAll('.owt-modal').forEach((n) => n.remove()); },
 });
