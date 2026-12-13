@@ -27,10 +27,12 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/opschonen.js`: verberg-lijst staat in stijl.css onder `html:not([data-owt-schoon-uit])` (geen flikkering);
   uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`. Verbergt de losse knop
   "Maak een samenvatting van dit e-mailbericht" (Copilot heeft die optie al) en maakt Beantwoorden/Allen
-  beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
+  beantwoorden/Doorsturen in Berichtacties icoon-only: op aria-label-keywords, met een `owt-icoon-only`-klasse en
+  CSS-achtervang (font-size 0) plus verborgen tekstspans. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
   Maakt de mappenlijst 56px, verbergt de tekst in `[role="treeitem"]` (iconen blijven) en de accountregel met een
-  e-mailadres; `focusSelectors` geldt voor extra elementen (NavigationPane wordt daaruit gefilterd).
+  e-mailadres; `focusSelectors` geldt voor extra elementen. `#LeftRail`, NavigationPane en selectors die de
+  mappenlijst raken worden daaruit gefilterd, zodat de lijst nooit per ongeluk helemaal verdwijnt.
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
   native Doorsturen, typt het adres in Aan en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden"),
   zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de To-Do-parser). Daarna klikt hij Verzenden

@@ -187,11 +187,15 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker');
   const id = new URL(sw.url()).host;
-  await sw.evaluate(() => chrome.storage.local.set({ gegevens: { todo: {
-    prefix: 'todo', domein: 'voorbeeld.nl',
-    borden: [{ id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }],
-    links: [{ titel: 'Inbox', email: 'todo+99-1@voorbeeld.nl' }],
-  } } }));
+  await sw.evaluate(() => chrome.storage.local.set({ gegevens: {
+    todo: {
+      prefix: 'todo', domein: 'voorbeeld.nl',
+      borden: [{ id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }],
+      links: [{ titel: 'Inbox', email: 'todo+99-1@voorbeeld.nl' }],
+    },
+    // Oude opgeslagen focusSelectors: die mogen de mappenlijst en app-balk niet meer verbergen.
+    focusSelectors: ['[data-app-section="NavigationPane"]', '#LeftRail'],
+  } }));
 
   // ---------- Outlook ----------
   const page = await ctx.newPage();
@@ -207,6 +211,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     check((await knop.innerText()).trim() === '' && await knop.locator('svg').isVisible(),
       `opschonen: ${naam} toont alleen het icoon`);
   }
+  check(await page.locator('[role="toolbar"][aria-label="Berichtacties"] .owt-icoon-only').count() === 3,
+    'opschonen: antwoordknoppen hebben de icoon-only klasse');
+  check(await page.evaluate(() => getComputedStyle(
+    document.querySelector('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]')).fontSize === '0px'),
+  'opschonen: CSS-achtervang zet de knoptekst op 0');
   check(await page.evaluate(() => document.getElementById('samenvat')?.classList.contains('owt-verborgen')),
     'opschonen: losse samenvat-knop verborgen');
 
@@ -365,10 +374,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
     const inbox = document.getElementById('folder-inbox');
-    return !!nav && nav.getBoundingClientRect().width <= 60
+    return !!nav && nav.getBoundingClientRect().width <= 60 && nav.getBoundingClientRect().width > 0
       && inbox.innerText.trim() === ''
       && (inbox.querySelector('svg')?.getBoundingClientRect().width || 0) > 0
-      && getComputedStyle(document.getElementById('account')).display === 'none';
+      && getComputedStyle(document.getElementById('account')).display === 'none'
+      && getComputedStyle(document.getElementById('LeftRail')).display !== 'none';
   }), 'focus-modus maakt de mappen smaller met alleen iconen en verbergt het account');
   await page.keyboard.press('Alt+Shift+F');
   check(await page.evaluate(() => {

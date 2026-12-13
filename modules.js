@@ -50,7 +50,7 @@ globalThis.GEGEVENS = {
     { naam: 'Bedankt, kom erop terug', tekst: 'Beste {voornaam},\n\nBedankt voor je bericht. Ik kom er zo snel mogelijk bij je op terug.\n\nMet vriendelijke groet,\nRuben' },
   ],
   verbergen: [],
-  focusSelectors: ['#LeftRail'],
+  focusSelectors: [],
 };
 
 /* todo+18-62@rubenkoops.nl */

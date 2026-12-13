@@ -18,8 +18,19 @@ Ext.register({
     Ext.klaar(() => { this.plaats(); this.icoonModus(); });
   },
   update(Ext) {
-    /* De mappenlijst wordt niet meer verborgen (ook niet als een oude instelling dat nog zegt). */
-    const sels = (Ext.gegevens.focusSelectors || []).filter((s) => s && !/NavigationPane/i.test(s));
+    /* De mappenlijst en de app-balk worden niet meer verborgen, ook niet als een oude instelling dat nog zegt. */
+    const nav = document.querySelector('[data-app-section="NavigationPane"]')
+      || document.querySelector('[aria-label="Navigatiedeelvenster"]')
+      || document.querySelector('[aria-label="Navigation pane"]');
+    const sels = (Ext.gegevens.focusSelectors || []).filter((s) => {
+      const sel = String(s || '').trim();
+      if (!sel || sel === '#LeftRail') return false;
+      if (/NavigationPane|Navigatiedeelvenster|Navigation pane/i.test(sel)) return false;
+      if (nav) {
+        try { if (nav.closest(sel)) return false; } catch { return false; }   // ongeldig of raakt de mappenlijst
+      }
+      return true;
+    });
     let st = document.getElementById('owt-focus-stijl');
     if (!st) { st = document.createElement('style'); st.id = 'owt-focus-stijl'; (document.head || Ext.root).append(st); }
     st.textContent = sels.length ? `${sels.map((s) => `html[data-owt-focus] ${s}`).join(',\n')} { display: none !important; }` : '';

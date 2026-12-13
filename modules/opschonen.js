@@ -4,7 +4,6 @@
  * Ook verbergt de module de losse samenvat-knop en toont Beantwoorden, Allen beantwoorden en Doorsturen in de
  * berichtacties alleen hun icoon. */
 const SAMENVAT_KNOP = 'Maak een samenvatting van dit e-mailbericht';
-const ICOON_KNOPPEN = ['Beantwoorden', 'Reply', 'Allen beantwoorden', 'Reply All', 'Doorsturen', 'Forward'];
 const ICOON = 'svg, img, [role="img"], [role="presentation"]';
 
 Ext.register({
@@ -45,14 +44,18 @@ Ext.register({
     }
   },
 
-  /* Beantwoorden, Allen beantwoorden en Doorsturen boven de mail: alleen het icoon, geen tekst. Alle tekstknopen
-   * binnen de knop worden in een verborgen span gezet; bij uitzetten van de module weer terug. */
+  /* Beantwoorden, Allen beantwoorden en Doorsturen boven de mail: alleen het icoon, geen tekst. De knop krijgt een
+   * klasse (CSS verbergt de tekst, ook als de structuur wijzigt) en alle tekstknopen gaan in een verborgen span. */
   alleenIcoon() {
     const knoppen = new Set();
     for (const tb of document.querySelectorAll('[role="toolbar"][aria-label="Berichtacties"], [role="toolbar"][aria-label="Message actions"]')) {
-      for (const label of ICOON_KNOPPEN) for (const b of tb.querySelectorAll(`button[aria-label="${label}"]`)) knoppen.add(b);
+      for (const b of tb.querySelectorAll('button, [role="button"], [role="menuitem"]')) {
+        const label = (b.getAttribute('aria-label') || '').toLowerCase();
+        if (/(beantwoorden|reply|doorsturen|forward)/.test(label)) knoppen.add(b);
+      }
     }
     for (const b of knoppen) {
+      b.classList.add('owt-icoon-only');
       const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
       const teksten = [];
       for (let t; (t = w.nextNode());) {
@@ -78,6 +81,7 @@ Ext.register({
       if (n.dataset.owtIcoon === '1' && n.parentNode) n.replaceWith(...n.childNodes);
       else n.classList.remove('owt-alleen-icoon-verborgen');
     }
+    document.querySelectorAll('.owt-icoon-only').forEach((n) => n.classList.remove('owt-icoon-only'));
     document.querySelectorAll('.owt-verborgen').forEach((n) => n.classList.remove('owt-verborgen'));
     Ext.root.setAttribute('data-owt-schoon-uit', '');
     document.getElementById('owt-verbergen')?.remove();

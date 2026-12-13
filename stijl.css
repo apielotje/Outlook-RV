@@ -26,6 +26,8 @@ html:not([data-owt-schoon-uit]) :is(
 /* Door opschonen verborgen knop (samenvat-knop) en knoptekst (icoon-only). */
 .owt-verborgen,
 .owt-alleen-icoon-verborgen { display: none !important; }
+.owt-icoon-only { font-size: 0 !important; }
+.owt-icoon-only :not(svg):not(svg *) { font-size: 0 !important; }
 
 /* 2. Eigen elementen (prefix owt-) */
 .owt-bar {
