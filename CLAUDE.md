@@ -29,9 +29,10 @@ zelf bijwerken vanaf deze openbare repo.
   beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
-  native Doorsturen, vult `adres;` in Aan en zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de
-  To-Do-parser). Daarna klikt hij Verzenden en archiveert hij de originele mail alleen als de URL nog hetzelfde
-  mail-ID heeft; lukt verzenden niet, dan wordt er niets gearchiveerd.
+  native Doorsturen, typt het adres in Aan en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden"),
+  zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de To-Do-parser). Daarna klikt hij Verzenden
+  en archiveert hij de originele mail alleen als de URL nog hetzelfde mail-ID heeft; lukt verzenden niet, dan wordt
+  er niets gearchiveerd.
 - `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
   native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
   mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.

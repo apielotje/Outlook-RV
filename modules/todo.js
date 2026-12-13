@@ -55,7 +55,7 @@ Ext.register({
     return el('div', { class: 'owt-dropdown' }, [knop, menu]);
   },
   async doorsturen(adres) {
-    const { L, aria, zichtbaar, wachtOp, zetWaarde, melding, deeplink, mailId, categorieen } = Hulp;
+    const { L, aria, zichtbaar, wachtOp, zetWaarde, toets, slaap, melding, deeplink, mailId, categorieen } = Hulp;
     const link = deeplink();
     const id = mailId();
     const labels = categorieen();   // nog vóór het opstelvenster de kop vervangt
@@ -73,8 +73,11 @@ Ext.register({
       return;
     }
     aan.focus();
-    if (aan.tagName === 'INPUT') zetWaarde(aan, `${adres};`);
-    else document.execCommand('insertText', false, `${adres};`);
+    if (aan.tagName === 'INPUT') zetWaarde(aan, adres);
+    else document.execCommand('insertText', false, adres);
+    await slaap(200);    // autocomplete laten reageren
+    toets(aan, 'Enter'); // ontvanger bevestigen; geen ";" in het veld (dat gaf "Geen resultaat gevonden")
+    await slaap(150);
 
     /* Bovenaan de body de deeplink en de labels, in een vaste vorm voor de To-Do-parser. */
     const body = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
@@ -92,10 +95,16 @@ Ext.register({
     document.execCommand('insertHTML', false, html);
 
     /* Meteen versturen. Lukt dat niet, dan blijft het venster staan en archiveren we niets. */
-    const verzend = await wachtOp(() => {
+    const klaarOmTeVerzenden = () => {
       const b = Hulp.verzendKnop();
       return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' ? b : null;
-    }, 5000);
+    };
+    let verzend = await wachtOp(klaarOmTeVerzenden, 4000);
+    if (!verzend && aan.isConnected) {   // ontvanger nog niet bevestigd: nog een Enter
+      toets(aan, 'Enter');
+      await slaap(200);
+      verzend = await wachtOp(klaarOmTeVerzenden, 2000);
+    }
     if (!verzend) { melding('Verzendknop niet gevonden of nog niet actief; controleer en verstuur zelf.'); return; }
     verzend.click();
     const dicht = await wachtOp(() => {

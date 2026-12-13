@@ -60,6 +60,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     window.nieuw = 0;
     window.verzonden = 0;
     window.gearchiveerd = 0;
+    window.aanEnter = 0;
     window.verstuurdAan = '';
     window.verstuurdBody = '';
     window.verstuur = () => {
@@ -68,6 +69,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       window.verzonden++;
       document.getElementById('opstellen').innerHTML = '';
     };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target?.getAttribute?.('aria-label') === 'Aan') window.aanEnter++;
+    });
     /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
      * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
     window.opMail = new Set(['LD']);
@@ -309,7 +313,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.click('.owt-sec-todo .owt-btn');
   await page.click('.owt-menu-item:has-text("Backlog")');
   await page.waitForFunction(() => window.verzonden === 1 && window.gearchiveerd === 1, null, { timeout: 10000 }).catch(() => {});
-  check(await page.evaluate(() => window.verstuurdAan.includes('todo+18-62@voorbeeld.nl')), 'To-Do: adres in Aan');
+  check(await page.evaluate(() => window.verstuurdAan.includes('todo+18-62@voorbeeld.nl')
+    && !window.verstuurdAan.includes(';')), 'To-Do: adres in Aan zonder ;');
+  check(await page.evaluate(() => window.aanEnter >= 1), 'To-Do: ontvanger bevestigd met Enter');
   check(await page.evaluate(() => window.verstuurdBody.includes('Deeplink:')
     && window.verstuurdBody.includes('/mail/deeplink/read/AAMk%3D')), 'To-Do: deeplink in de body');
   check(await page.evaluate(() => window.verstuurdBody.includes('Labels: [')
