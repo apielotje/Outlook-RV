@@ -349,11 +349,15 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   });
   check(favStaat.ld === 0 && favStaat.sob === 1 && favStaat.project && !favStaat.buiten && !favStaat.herlaad,
     `labels: uit Favorieten in die volgorde, niets van buiten Favorieten, geen ↻-knop (${favStaat.pillen.join(',')})`);
-  check(await page.evaluate(() => {
+  const randStaat = await page.evaluate(() => {
     const sob = document.querySelector('.owt-pil[data-naam="SOB"]');
-    return getComputedStyle(sob).borderTopColor;
-  }).then((c) => /rgba?\(88, 211, 219, 0\.4\)|color\(srgb 0\.34\d* 0\.82\d* 0\.85\d* \/ 0\.4\)/.test(c)),
-    `labels: rand van de pil is een lichte versie van de labelkleur (${await page.evaluate(() => getComputedStyle(document.querySelector('.owt-pil[data-naam="SOB"]')).borderTopColor)})`);
+    const ld = document.querySelector('.owt-pil[data-naam="LD"]');
+    return { sobGrijs: getComputedStyle(sob).borderTopColor, sobAan: sob.getAttribute('aria-pressed'),
+      ldRand: getComputedStyle(ld).borderTopColor, ldAan: ld.getAttribute('aria-pressed') };
+  });
+  check(randStaat.sobAan === 'false' && /rgba?\(128, 128, 128, 0\.35\)|color\(srgb 0\.5\d* 0\.5\d* 0\.5\d* \/ 0\.35\)/.test(randStaat.sobGrijs)
+    && randStaat.ldAan === 'true' && randStaat.ldRand !== randStaat.sobGrijs,
+    `labels: niet-geselecteerd grijs, geselecteerd in labelkleur (SOB ${randStaat.sobGrijs}, LD ${randStaat.ldRand})`);
   // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen
   const pillenNa = async (fn, verwacht) => {
     await page.evaluate(fn);
