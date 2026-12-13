@@ -10,16 +10,29 @@ Ext.register({
   update(Ext) { Hulp.weg('labels'); this.plaats(Ext); },
 
   /* Het native menu Categoriseren even onzichtbaar maken: we klikken er toch programmatisch in, de gebruiker hoeft
-   * het niet te zien. visibility:hidden (geen display:none) houdt de items vindbaar en klikbaar. */
+   * het niet te zien. visibility:hidden (geen display:none) houdt de items vindbaar en klikbaar. Ook de omlijsting
+   * (de ouder van het menu, met de zwarte achtergrond) verbergen, anders flitst er een zwart blok. */
   verbergMenu() {
     if (document.getElementById('owt-label-stil')) return;
     const st = document.createElement('style');
     st.id = 'owt-label-stil';
     st.textContent = '[role="menu"][aria-label="Categoriseren"], [role="menu"][aria-label="Categorize"],'
-      + ' #fluent-default-layer-host [role="menu"]:has([role="menuitemcheckbox"]) { visibility: hidden !important; }';
+      + ' #fluent-default-layer-host [role="menu"]:has([role="menuitemcheckbox"]),'
+      + ' #fluent-default-layer-host div:has(> [role="menu"][aria-label="Categoriseren"]),'
+      + ' #fluent-default-layer-host div:has(> [role="menu"][aria-label="Categorize"]) { visibility: hidden !important; }';
     (document.head || document.documentElement).append(st);
   },
   toonMenu() { document.getElementById('owt-label-stil')?.remove(); },
+
+  /* Het menu blijft na een keuze open (je kunt er meer categorieën in aanvinken) en blijft ook dicht in de DOM staan
+   * (de omlijsting krijgt dan visibility:hidden). Open of dicht lees je dus af aan aria-expanded van de knop; nog een
+   * klik op de knop sluit het. Pas daarna mag het onzichtbaar-maken eraf. */
+  async sluitMenu(knop) {
+    const open = () => knop.getAttribute('aria-expanded') === 'true';
+    if (!open()) return;
+    knop.click();
+    await Hulp.wachtOp(() => !open(), 1000, 50);
+  },
 
   plaats(Ext) {
     const balken = Hulp.mailbalken();
@@ -71,7 +84,7 @@ Ext.register({
         const sw = item.querySelector('[style*="background"]');
         categorieen.push({ naam, kleur: (sw && (sw.style.backgroundColor || sw.style.background)) || '' });
       }
-      if (zichtbaar(knop)) knop.click();   // menu weer dicht (nog een klik op Categoriseren)
+      await this.sluitMenu(knop);
       if (!categorieen.length) return;
       const { gegevens } = await chrome.storage.local.get('gegevens');
       await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), outlookCategorieen: categorieen, outlookCategorieenTijd: Date.now() } });
@@ -106,14 +119,14 @@ Ext.register({
         if (veld) { veld.focus(); zetWaarde(veld, naam); item = await wachtOp(zoek, 2000); }
       }
       if (!item) {
-        /* Een nagebootste Escape sluit dit menu niet; nog een klik op Categoriseren wel. */
-        if (zichtbaar(knop)) knop.click();
+        await this.sluitMenu(knop);
         melding(`Categorie "${naam}" niet gevonden. Maak hem in Outlook aan met precies deze naam.`);
         return;
       }
       const was = item.getAttribute('aria-checked') === 'true';
-      item.click();   /* Outlook sluit het menu zelf na een keuze */
-      await slaap(100);
+      item.click();
+      await slaap(50);
+      await this.sluitMenu(knop);   // Outlook laat het menu na een keuze open
       melding(was ? `Categorie "${naam}" weggehaald` : `Categorie "${naam}" toegewezen`);
     } finally {
       await slaap(150);   // sluitanimatie niet laten flitsen

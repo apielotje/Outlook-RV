@@ -20,8 +20,9 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
   en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
 - `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
-  anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu is tijdens die klik onzichtbaar
-  (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Leest de categorieën maximaal één keer per
+  anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu én zijn omlijsting zijn tijdens die klik
+  onzichtbaar (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Outlook laat het menu na een
+  keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de categorieën maximaal één keer per
   dag uit dat menu (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen
   knoppen en kleuren.
 - `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
@@ -49,5 +50,8 @@ browser kijken: ga uit van dat bestand, niet van aannames. Past de pagina er nie
 - Native first: eerst kijken of het met Outlook zelf kan (categorieën, zoeken, sneltoetsen).
 - Privacy (AVG): nooit afzenders, onderwerpen, berichtinhoud of ontvangers opslaan of versturen; alleen anonieme mail-ID's.
   Persoonlijke gegevens (borden, templates) alleen in chrome.storage, nooit in de repo (die is openbaar).
+- Meekijken of testen in de echte Outlook (agent met browsertoegang): **alleen in de map `sjablonen`** (onder het
+  eigen account), nooit in Postvak IN of andere mappen (AVG). Categorieën aan/uit zetten mag daar; zet een
+  test-wijziging daarna terug. Geen namen of inhoud uit die mails in code, commits of docs.
 - Niets naar externe servers behalve GitHub (alleen de eigen bestanden ophalen).
 - Geen gegenereerde classes (`.ms-…`, `.fui-…`); eigen elementen met prefix `owt-`, duplicaten controleren.

@@ -89,7 +89,15 @@ De handtekening staat er meteen in en Outlook slaat het concept direct op ("Conc
   het menu met `visibility:hidden` onzichtbaar is, zodat labelen direct lijkt.
 - Onderaan `[role=menuitem]`: "Nieuwe categorie", "Categorieën beheren".
 - Zoekveld in het menu: `input` met "Categorie zoeken".
-- Een nagemaakte `keydown` Escape op `document.activeElement` sloot het menu níet; een echte Escape wel.
+- **Open of dicht: lees `aria-expanded` van de knop Categoriseren.** Het menu blijft na het sluiten in de DOM staan;
+  dan krijgt zijn ouder (de omlijsting met zwarte achtergrond) `visibility:hidden`. `getClientRects()` geeft voor een
+  dicht menu dus nog steeds iets terug: `Hulp.zichtbaar()` zegt dan ten onrechte "zichtbaar".
+- **Een klik op een categorie laat het menu open** (je kunt er meer aanvinken). Dichtdoen: nog een `click()` op de
+  knop Categoriseren, of een `keydown` Escape op het `[role=menu]` zelf (gemeten 2026-12-13, allebei werken; Escape op
+  `document.activeElement` of `window` niet).
+- Onzichtbaar labelen: verberg zowel het menu als zijn ouder
+  (`#fluent-default-layer-host div:has(> [role="menu"][aria-label="Categoriseren"])`), anders flitst er een zwart
+  blok. Zo gemeten: label aan of uit in ±175 ms zonder dat er iets in beeld komt.
 
 ## Thema (Fluent-variabelen)
 Staan op `.fui-FluentProvider` (die class is stabiel, de rest niet). Gebruik ze in `stijl.css` zodat eigen knoppen
@@ -133,9 +141,9 @@ lintknoppen "Viva Insights", "Delen met Teams", app-balkknoppen "Copilot Chat", 
    `[role=toolbar][aria-label="Berichtacties"]` bovenaan het bericht.
 3. **Labels vindt de categorie niet.** `labels.js` vergelijkt `title`/`textContent` met de naam; `title` ontbreekt en
    `textContent` is de naam dubbel. Vergelijk met `aria-label` (of `innerText.trim()`).
-4. **Escape via `Hulp.toets`** sluit het menu Categoriseren waarschijnlijk niet (zie hierboven). Na een klik op een
-   categorie sluit Outlook het menu zelf; voor "niet gevonden" is een andere manier nodig (nog eens op de knop
-   Categoriseren klikken).
+4. **Escape via `Hulp.toets`** sluit het menu Categoriseren niet (zie hierboven). Let op: Outlook sluit het menu
+   ook **niet** zelf na een klik op een categorie (dat stond hier eerst verkeerd; tot en met 0.3.1 bleef het menu daarom
+   open staan). Opgelost in 0.3.2: na de klik nog een klik op de knop Categoriseren, met `aria-expanded` als controle.
 5. **`L.zoeken` en `LEESWEERGAVE`** bevatten labels/secties die niet bestaan. Werkt toch dankzij `#topSearchInput` en
    `[aria-label="Leesvenster"]`/`[role=main]`; voeg `[data-app-section="MailReadCompose"]` toe.
 6. **`tools/test.js`** bootst een andere pagina na dan deze. Pas de nagebootste Outlook aan op de tabellen hierboven,

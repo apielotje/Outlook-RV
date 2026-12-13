@@ -36,23 +36,34 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         + '<div aria-label="Aan" contenteditable="true"></div></div>'
         + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div>';
     };
-    document.querySelector('[role="toolbar"][aria-label="Lint"] [aria-label="Categoriseren"]').onclick = () => {
-      const host = document.getElementById('fluent-default-layer-host');
-      if (host.querySelector('[role="menu"]')) { host.innerHTML = ''; return; }   // nog een klik sluit het menu
-      host.innerHTML = '';
-      const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Categoriseren');
-      m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" aria-label="SOB"><span>SOB</span><span>SOB</span></div>'
-        + '<div role="menuitemcheckbox" aria-checked="true" aria-label="LD"><span>LD</span><span>LD</span></div>'
-        + '<div role="menuitemcheckbox" aria-checked="false" aria-label="Project"><span>Project</span><span>Project</span></div>'
-        + '<input aria-label="Categorie zoeken" type="text">';
-      m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
-        i.onclick = (e) => {
-          e.stopPropagation();
-          geklikt.push({ naam: i.getAttribute('aria-label'), verborgen: getComputedStyle(m).visibility === 'hidden' });
-          host.innerHTML = '';
-        };
-      });
-      host.append(m);
+    /* Zoals de echte Outlook (gemeten 2026-12-13): het menu blijft na het sluiten in de DOM staan, de omlijsting met
+     * zwarte achtergrond krijgt dan visibility:hidden; open/dicht staat in aria-expanded van de knop; een klik op een
+     * categorie laat het menu open; nog een klik op de knop of Escape op het menu sluit het. */
+    const knopCat = document.querySelector('[role="toolbar"][aria-label="Lint"] [aria-label="Categoriseren"]');
+    knopCat.setAttribute('aria-expanded', 'false');
+    let kader = null;
+    const zetMenu = (open) => { kader.style.visibility = open ? 'visible' : 'hidden'; knopCat.setAttribute('aria-expanded', String(open)); };
+    knopCat.onclick = () => {
+      if (!kader) {
+        kader = document.createElement('div');
+        kader.style.background = '#000';
+        const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Categoriseren');
+        m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" aria-label="SOB"><span>SOB</span><span>SOB</span></div>'
+          + '<div role="menuitemcheckbox" aria-checked="true" aria-label="LD"><span>LD</span><span>LD</span></div>'
+          + '<div role="menuitemcheckbox" aria-checked="false" aria-label="Project"><span>Project</span><span>Project</span></div>'
+          + '<input aria-label="Categorie zoeken" type="text">';
+        m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
+          i.onclick = (e) => {
+            e.stopPropagation();
+            geklikt.push({ naam: i.getAttribute('aria-label'), verborgen: getComputedStyle(kader).visibility === 'hidden' });
+            i.setAttribute('aria-checked', String(i.getAttribute('aria-checked') !== 'true'));
+          };
+        });
+        m.addEventListener('keydown', (e) => { if (e.key === 'Escape') zetMenu(false); });
+        kader.append(m);
+        document.getElementById('fluent-default-layer-host').append(kader);
+      }
+      zetMenu(knopCat.getAttribute('aria-expanded') !== 'true');
     };
   </script></body></html>`;
 
@@ -135,7 +146,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
   await page.waitForFunction(() => document.querySelector('.owt-sec-labels')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
   check((await page.locator('.owt-sec-labels').textContent()).includes('Project'), 'labels: categorieën automatisch uit Outlook ingelezen');
-  check(await page.evaluate(() => !document.querySelector('#fluent-default-layer-host [role="menu"]')), 'labels: menu Categoriseren daarna weer dicht');
+  check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'),
+    'labels: menu Categoriseren daarna weer dicht');
   check(await page.locator('.owt-sec-labels .owt-btn').count() >= 4, 'labels: knoppen voor eigen labels én Outlook-categorieën');
 
   // Geen dubbele balken na wijzigingen in de pagina
@@ -158,9 +170,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
 
   // Labelen via native Categoriseren (menu blijft onzichtbaar voor de gebruiker)
   await page.click('.owt-sec-labels .owt-btn:has-text("SOB")');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(800);
   check(await page.evaluate(() => geklikt.some((k) => k.naam === 'SOB' && k.verborgen)),
-    'label: categorie SOB direct aangeklikt terwijl het menu onzichtbaar bleef');
+    'label: categorie SOB direct aangeklikt terwijl menu en omlijsting onzichtbaar bleven');
+  check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
+      && !document.getElementById('owt-label-stil')),
+    'label: menu daarna dicht (Outlook laat het zelf open) en weer gewoon zichtbaar te maken');
   check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
 
   // Focus-modus
