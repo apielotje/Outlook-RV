@@ -85,7 +85,7 @@ De handtekening staat er meteen in en Outlook slaat het concept direct op ("Conc
   `#fluent-default-layer-host`.
 - Categorieën: `[role=menuitemcheckbox]` met `aria-checked="true|false"` en **`aria-label` = de naam**. Geen `title`.
 - `textContent` is de naam **twee keer** achter elkaar ("VergaderingVergadering": twee spans). `innerText.trim()` geeft
-  de naam één keer.
+  de naam één keer. De module Snel labelen leest deze lijst (max. één keer per dag) en gebruikt de namen als labels.
 - Onderaan `[role=menuitem]`: "Nieuwe categorie", "Categorieën beheren".
 - Zoekveld in het menu: `input` met "Categorie zoeken".
 - Een nagemaakte `keydown` Escape op `document.activeElement` sloot het menu níet; een echte Escape wel.

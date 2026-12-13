@@ -15,7 +15,7 @@ globalThis.MODULES = [
   { id: 'opschonen', groep: 'interface', naam: 'Interface opschonen', uitleg: 'Verbergt overbodige knoppen (Premium, Nu vergaderen, Mijn dag, advertenties) en je eigen extra selectors uit Gegevens', sleutel: 'opschonen' },
   { id: 'focus', groep: 'interface', naam: 'Focus-modus', uitleg: 'Knop ◧ Focus en Alt+Shift+F klappen de navigatie in en uit', sleutel: 'focus' },
   { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do: stuurt de mail door naar todo+{bord}-{lijst}@… (jij controleert en verstuurt)', sleutel: 'todo' },
-  { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label die de native Outlook-categorie toewijzen of verwijderen', sleutel: 'labels' },
+  { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
   { id: 'deeplink', groep: 'mail', naam: 'Deeplink kopiëren', uitleg: 'Knop 🔗 kopieert de directe link (alleen het mail-ID) naar de open mail', sleutel: 'deeplink' },
   { id: 'filterbalk', groep: 'lijst', naam: 'Filterbalk', uitleg: 'Balk boven de berichtenlijst die met de zoekbalk van Outlook op category:"…" filtert', sleutel: 'filterbalk' },
   { id: 'templates', groep: 'opstellen', naam: 'Templates', uitleg: 'Keuzelijst boven het berichtveld; vult {naam}, {voornaam}, {achternaam}, {email} en {datum} in', sleutel: 'templates' },
@@ -42,11 +42,11 @@ globalThis.GEGEVENS = {
       // { id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }
     ],
   },
-  labels: [
-    { naam: 'SOB', kleur: '#2b7cd3' },
-    { naam: 'LD', kleur: '#c2410c' },
-    { naam: 'LesterBos', kleur: '#15803d' },
-  ],
+  /* Eigen labels met een kleur (optioneel); de categorieën uit Outlook komen hier automatisch bij. */
+  labels: [],
+  /* Automatisch ingelezen uit het menu Categoriseren van Outlook (alleen lokaal; nooit in de repo). */
+  outlookCategorieen: [],
+  outlookCategorieenTijd: 0,
   templates: [
     { naam: 'Bedankt, kom erop terug', tekst: 'Beste {voornaam},\n\nBedankt voor je bericht. Ik kom er zo snel mogelijk bij je op terug.\n\nMet vriendelijke groet,\nRuben' },
   ],

@@ -1,5 +1,6 @@
 /* Snel labelen: knoppen per label bij een geopende mail. Een klik opent het native menu Categoriseren van Outlook en
- * klikt de categorie met dezelfde naam aan (nog eens klikken = weghalen). Geen eigen opslag. Labels: Gegevens > labels. */
+ * klikt de categorie met dezelfde naam aan (nog eens klikken = weghalen). De categorieën leest de module zelf uit dat
+ * menu (namen alleen lokaal in chrome.storage); Gegevens > labels blijft voor eigen knoppen en kleuren. */
 Ext.register({
   id: 'labels',
   init(Ext) {
@@ -8,14 +9,63 @@ Ext.register({
   },
   update(Ext) { Hulp.weg('labels'); this.plaats(Ext); },
   plaats(Ext) {
-    for (const { balk } of Hulp.mailbalken()) {
+    const balken = Hulp.mailbalken();
+    for (const { balk } of balken) {
       Hulp.sectie(balk, 'labels', (s) => {
-        for (const l of Ext.gegevens.labels || []) {
-          s.append(Hulp.knop(l.naam, `Categorie "${l.naam}" toewijzen of weghalen`, () => this.categorie(l.naam), l.kleur || '#888'));
+        const lijst = Hulp.labelLijst(Ext.gegevens);
+        if (!lijst.length) {
+          s.append(Hulp.knop('🏷️ Categorieën laden', 'Categorieën uit het menu Categoriseren van Outlook inlezen', () => this.haalCategorieen()));
+        } else {
+          for (const l of lijst) {
+            s.append(Hulp.knop(l.naam, `Categorie "${l.naam}" toewijzen of weghalen`, () => this.categorie(l.naam), l.kleur || '#888'));
+          }
+          s.append(Hulp.knop('↻', 'Categorieën uit Outlook opnieuw inlezen', () => this.haalCategorieen()));
         }
       });
     }
+    if (balken.length) this.misschienInlezen(Ext);
   },
+
+  /* De categorieën van Outlook veranderen zelden: hooguit één keer per dag het menu inlezen. */
+  misschienInlezen(Ext) {
+    if (this._bezig || this._geprobeerd) return;
+    const oud = Number(Ext.gegevens.outlookCategorieenTijd || 0);
+    if (Date.now() - oud < 24 * 60 * 60 * 1000) return;
+    this.haalCategorieen();
+  },
+
+  /* Leest de categorieën uit het native menu Categoriseren (aria-label) en sluit het weer met dezelfde knop. */
+  async haalCategorieen() {
+    if (this._bezig) return;
+    const { L, aria, eerste, zichtbaar, wachtOp, melding } = Hulp;
+    const knop = eerste(document, aria('button', L.categoriseren));
+    if (!knop) return;
+    this._geprobeerd = true;
+    this._bezig = true;
+    try {
+      knop.click();
+      const items = await wachtOp(() => {
+        const gevonden = [...document.querySelectorAll('[role="menu"] [role="menuitemcheckbox"]')].filter(zichtbaar);
+        return gevonden.length ? gevonden : null;
+      }, 2500);
+      const categorieen = [];
+      const gezien = new Set();
+      for (const item of items || []) {
+        const naam = (item.getAttribute('aria-label') || item.innerText || item.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!naam || gezien.has(naam.toLowerCase())) continue;
+        gezien.add(naam.toLowerCase());
+        const sw = item.querySelector('[style*="background"]');
+        categorieen.push({ naam, kleur: (sw && (sw.style.backgroundColor || sw.style.background)) || '' });
+      }
+      if (zichtbaar(knop)) knop.click();   // menu weer dicht (nog een klik op Categoriseren)
+      if (!categorieen.length) return;
+      const { gegevens } = await chrome.storage.local.get('gegevens');
+      await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), outlookCategorieen: categorieen, outlookCategorieenTijd: Date.now() } });
+      melding(`${categorieen.length} Outlook-categorieën ingelezen als labels.`);
+    } catch { /* menu niet gevonden of extensie herladen: volgende keer opnieuw */ }
+    finally { this._bezig = false; }
+  },
+
   async categorie(naam) {
     const { L, aria, eerste, zichtbaar, wachtOp, zetWaarde, slaap, melding } = Hulp;
     const knop = eerste(document, aria('button', L.categoriseren));

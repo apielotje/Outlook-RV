@@ -13,7 +13,8 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 4. Er opent vanzelf een welkomstpagina: klik **Map kiezen** en kies dezelfde map. Eén keer; daarna werkt de
    extensie zichzelf bij.
 5. Open Outlook. Het zijpaneel open je met de knop **⚙** in de balk boven de berichtenlijst, of met het icoon
-   van de extensie. Vul bij **Gegevens** je borden, lijsten, templates en labels in.
+   van de extensie. Vul bij **Gegevens** je borden, lijsten en templates in. De categorieën die je in Outlook hebt
+   aangemaakt, gebruikt de extensie automatisch als labels.
 
 ## Functies
 | Module | Wat | Native basis |
@@ -21,7 +22,7 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, advertenties + je eigen selectors (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
 | To-Do router | Menu ✓ To-Do bij een open mail: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
-| Snel labelen | Knoppen per label die de Outlook-categorie toewijzen of weghalen | Categoriseren |
+| Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 kopieert `…/mail/deeplink/read/{ItemID}` | URL |
 | Filterbalk | Zoekt `category:"<label>"` met de zoekbalk van Outlook; ✕ wist | Zoeken |
 | Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |

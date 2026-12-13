@@ -40,10 +40,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     };
     document.querySelector('[role="toolbar"][aria-label="Lint"] [aria-label="Categoriseren"]').onclick = () => {
       const host = document.getElementById('fluent-default-layer-host');
+      if (host.querySelector('[role="menu"]')) { host.innerHTML = ''; return; }   // nog een klik sluit het menu
       host.innerHTML = '';
       const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Categoriseren');
       m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" aria-label="SOB"><span>SOB</span><span>SOB</span></div>'
         + '<div role="menuitemcheckbox" aria-checked="true" aria-label="LD"><span>LD</span><span>LD</span></div>'
+        + '<div role="menuitemcheckbox" aria-checked="false" aria-label="Project"><span>Project</span><span>Project</span></div>'
         + '<input aria-label="Categorie zoeken" type="text">';
       m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
         i.onclick = (e) => { e.stopPropagation(); geklikt.push(i.getAttribute('aria-label')); host.innerHTML = ''; };
@@ -128,6 +130,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   }), 'lijstbalk staat bovenaan ín de berichtenlijst (geen kolom ernaast)');
   check(await page.locator('#owt-lijstbalk .owt-sec-filterbalk').count() === 1, 'filterbalk boven de berichtenlijst');
   check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
+
+  // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
+  await page.waitForFunction(() => document.querySelector('.owt-sec-labels')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
+  check((await page.locator('.owt-sec-labels').textContent()).includes('Project'), 'labels: categorieën automatisch uit Outlook ingelezen');
+  check(await page.evaluate(() => !document.querySelector('#fluent-default-layer-host [role="menu"]')), 'labels: menu Categoriseren daarna weer dicht');
+  check(await page.locator('.owt-sec-labels .owt-btn').count() >= 4, 'labels: knoppen voor eigen labels én Outlook-categorieën');
 
   // Geen dubbele balken na wijzigingen in de pagina
   await page.evaluate(() => document.body.append(document.createElement('div')));

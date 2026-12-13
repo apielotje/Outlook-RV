@@ -38,7 +38,12 @@
     .addEventListener('input', (e) => { try { voorbeeld(JSON.parse(e.target.value)); } catch { /* tijdens typen */ } });
 
   $('gg-bewaar').addEventListener('click', async () => {
-    try { await chrome.storage.local.set({ gegevens: lees() }); melding('Opgeslagen.'); }
+    try {
+      const nieuw = lees();
+      const { gegevens } = await chrome.storage.local.get('gegevens');
+      await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), ...nieuw } });   // ingelezen Outlook-categorieën blijven staan
+      melding('Opgeslagen.');
+    }
     catch (e) { melding(e.message, true); }
   });
   $('gg-standaard').addEventListener('click', async () => {

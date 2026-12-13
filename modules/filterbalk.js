@@ -11,7 +11,7 @@ Ext.register({
     const balk = Hulp.lijstbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'filterbalk', (s) => {
-      for (const l of Ext.gegevens.labels || []) {
+      for (const l of Hulp.labelLijst(Ext.gegevens)) {
         s.append(Hulp.knop(l.naam, `Alleen mails met categorie "${l.naam}"`, () => this.zoek(`category:"${l.naam}"`), l.kleur || '#888'));
       }
       s.append(Hulp.knop('✕', 'Filter wissen', () => this.wis()));

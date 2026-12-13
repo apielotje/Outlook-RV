@@ -19,8 +19,9 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
 - `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
   en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
-- `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (title/tekst);
-  anders zoekveld in het menu. Nog eens klikken = weghalen.
+- `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
+  anders zoekveld in het menu. Nog eens klikken = weghalen. Leest de categorieën maximaal één keer per dag uit dat menu
+  (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen knoppen en kleuren.
 - `modules/filterbalk.js`: zoekbalk (`input[aria-label=Zoeken|Search]`, `#topSearchInput`) met `category:"<naam>"` + Enter.
 - `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
   ontvanger uit de pil in de groep van Aan; tekst met insertHTML bovenaan (citaat blijft eronder).

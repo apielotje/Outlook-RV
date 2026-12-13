@@ -96,6 +96,19 @@
     return b;
   }
 
+  /* Handmatige labels (Gegevens) plus de uit Outlook ingelezen categorieën; bij dezelfde naam wint Gegevens. */
+  function labelLijst(gegevens = {}) {
+    const uit = [];
+    const gezien = new Set();
+    for (const l of [...(gegevens.labels || []), ...(gegevens.outlookCategorieen || [])]) {
+      const naam = String(l?.naam || '').trim();
+      if (!naam || gezien.has(naam.toLowerCase())) continue;
+      gezien.add(naam.toLowerCase());
+      uit.push({ ...l, naam });
+    }
+    return uit;
+  }
+
   /* Balk per geopende mail, direct na de berichtacties bovenaan (niet na "Snelle acties" onderaan).
    * Geeft [{ balk, doorsturen }]. */
   function mailbalken() {
@@ -146,5 +159,5 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, mailbalken, lijstbalk, sectie, weg };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, mailbalken, lijstbalk, sectie, weg };
 })();
