@@ -30,11 +30,12 @@ zelf bijwerken vanaf deze openbare repo.
   beantwoorden/Doorsturen in Berichtacties icoon-only: op aria-label-keywords; alleen tekstknopen buiten
   `svg/img/[aria-hidden]/i` worden verborgen, iconen blijven staan. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
-  Maakt de mappenkolom 64px: de breedte zit op de OUDER van NavigationPane (region, flex-kolom; een flex-basis op
-  NavigationPane zelf maakt hem 56px hoog = mappen weg), schuifbalk verborgen. Verbergt de tekst in `[role="treeitem"]`
-  maar niet de iconen (teken uit een icoonlettertype in `<i aria-hidden>`), de kopregels (`aria-level="1"`:
-  Favorieten, account, Groepen), de accountregel (kleinste element met een e-mailadres) en `#LeftRail` (app-balk).
-  Labels (`[data-icon-name="TagIconBundle"]`) houden hun naam in de lichte icoonkleur (`.owt-focus-label`).
+  Maakt de mappenkolom 104px: de breedte zit op de OUDER van NavigationPane (region, flex-kolom; een flex-basis op
+  NavigationPane zelf maakt hem 56px hoog = mappen weg), schuifbalk verborgen. Alles links uitgelijnd in een
+  icoonvak van 24px: mappen alleen icoon, labels (`[data-icon-name="TagIconBundle"]`) icoon + naam. Verbergt de
+  kopregels (`aria-level="1"`: Favorieten, account, Groepen), de accountregel (kleinste element met een e-mailadres),
+  `#LeftRail` (app-balk) en de afspraak-herinnering rechtsboven (`#TopBar > div:has(> button[role=menuitem])`).
+  Dit alles met alleen CSS: Outlook tekent een map bij hover opnieuw, eigen spans/classes daarop gaan dan verloren.
   `focusSelectors` geldt voor extra elementen; selectors die de mappenlijst raken worden gefilterd.
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
   native Doorsturen, typt het adres in Aan en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden"),

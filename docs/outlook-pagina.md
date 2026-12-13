@@ -71,6 +71,9 @@ Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisse
 - Iconen zijn tekens uit een icoonlettertype (privégebied U+E000–U+F8FF) in `<i aria-hidden="true">`; een
   TreeWalker over tekst vindt ze dus ook. Labels (categorie-favorieten) hebben
   `i[data-icon-name="TagIconBundle"]` met twee lagen: donkere en lichte kleur van de categorie.
+- Map = treeitem > div (icoonvak 54px, teken gecentreerd) + span naam (+ span aantal). Outlook tekent een treeitem
+  bij hover opnieuw: aanpassingen aan de elementen zelf verdwijnen dan, CSS niet.
+- Afspraak-herinnering rechtsboven in het lint: `#TopBar > div` met daarin het enige `button[role=menuitem]`.
 - Het icoon staat ±29px ingesprongen (x 87 bij een boom op x 58): kolom van 64px zonder schuifbalk is het minimum.
 
 ## Berichtenlijst

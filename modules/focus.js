@@ -54,43 +54,15 @@ Ext.register({
     });
   },
 
-  /* Mappen: tekst in een verborgen span, iconen blijven. Accountregel met een e-mailadres verbergen. */
+  /* Mappen: iconen en (bij labels) de naam regelt stijl.css helemaal, zonder Outlooks elementen aan te passen.
+   * Outlook tekent een map bij hover opnieuw; eigen spans of classes op die elementen gaan dan verloren (0.8.5:
+   * bij hover kwam het labelicoon terug). Alleen de accountregel krijgt nog een class (staat buiten de mappen). */
   icoonModus() {
     if (!this._ext?.root.hasAttribute('data-owt-focus')) { this.toonAlles(); return; }
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
     if (!nav) return;
+    this.toonAlles(true);   // resten van oudere versies (tekst-spans, label-class) opruimen
     this.verbergAccount(nav);
-    for (const item of nav.querySelectorAll('[role="treeitem"]')) {
-      /* Labels (categorie-favorieten, icoon TagIconBundle) houden hun naam: tekst in de lichte kleur van hun icoon,
-       * het icoon zelf verbergt stijl.css (anders past het niet in de smalle kolom). */
-      const tag = item.querySelector('[data-icon-name="TagIconBundle"]');
-      if (tag) {
-        if (!item.classList.contains('owt-focus-label')) {
-          const lagen = [...tag.querySelectorAll('i')].filter((i) => !i.children.length);
-          const kleur = lagen.length ? getComputedStyle(lagen[lagen.length - 1]).color : '';
-          item.classList.add('owt-focus-label');
-          if (kleur) item.style.setProperty('--owt-label-kleur', kleur);
-        }
-        continue;
-      }
-      const w = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
-      const teksten = [];
-      for (let t; (t = w.nextNode());) {
-        if (!t.nodeValue.trim()) continue;
-        if (t.parentElement?.closest('.owt-focus-tekst')) continue;
-        /* Map-iconen zijn een teken uit een icoonlettertype in <i aria-hidden="true">: dat is geen tekst, laten staan. */
-        if (t.parentElement?.closest('svg, img, i, [role="img"], [role="presentation"], [aria-hidden="true"]')) continue;
-        if (/^[-\s]+$/.test(t.nodeValue)) continue;
-        teksten.push(t);
-      }
-      for (const t of teksten) {
-        const span = document.createElement('span');
-        span.className = 'owt-focus-tekst';
-        span.dataset.owtFocus = '1';
-        t.parentNode.insertBefore(span, t);
-        span.append(t);
-      }
-    }
   },
   verbergAccount(nav) {
     if (nav.querySelector('.owt-focus-account')) return;
@@ -105,12 +77,13 @@ Ext.register({
       return;
     }
   },
-  toonAlles() {
+  toonAlles(alleenResten = false) {
     for (const n of document.querySelectorAll('.owt-focus-tekst')) {
       if (n.dataset.owtFocus === '1' && n.parentNode) n.replaceWith(...n.childNodes);
       else n.classList.remove('owt-focus-tekst');
     }
     document.querySelectorAll('.owt-focus-label').forEach((n) => { n.classList.remove('owt-focus-label'); n.style.removeProperty('--owt-label-kleur'); });
+    if (alleenResten) return;
     document.querySelectorAll('.owt-focus-account').forEach((n) => n.classList.remove('owt-focus-account', 'owt-focus-verberg'));
   },
   destroy(Ext) {

@@ -18,9 +18,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         <div id="account"><span>r.koops@ma-web.nl</span></div>
         <div role="tree">
           <div role="treeitem" id="kop-favorieten" aria-level="1" aria-expanded="true"><button aria-hidden="true"><i aria-hidden="true">&#xe488;</i></button><span>Favorieten</span></div>
-          <div role="treeitem" id="folder-inbox"><i aria-hidden="true" class="icoon">&#xf282;</i><span>Postvak IN</span></div>
-          <div role="treeitem" id="folder-archief"><i aria-hidden="true" class="icoon">&#xf283;</i><span>Archiveren</span></div>
-          <div role="treeitem" id="folder-label"><div><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
+          <div role="treeitem" aria-level="2" id="folder-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span><span>65</span></div>
+          <div role="treeitem" aria-level="2" id="folder-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archiveren</span></div>
+          <div role="treeitem" aria-level="2" id="folder-label" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
         </div>
       </div>
     </div>
@@ -28,6 +28,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="RibbonRoot" data-app-section="Ribbon" role="region" aria-label="Lint">
     <div id="TopBar">
       <button id="bestand" role="button">Bestand</button>
+      <div id="afspraak"><button role="menuitem" aria-label="Afspraak, 09:00">Afspraak</button></div>
       <div id="tablist" role="tablist">
         <button role="tab" aria-selected="true">Start</button>
         <button role="tab" aria-selected="false">Weergeven</button>
@@ -380,18 +381,31 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(300);
   check(await page.evaluate(() => {
     const l = document.getElementById('folder-label');
+    const inbox = document.getElementById('folder-inbox');
+    const x = (n) => Math.round(n.getBoundingClientRect().x);
+    const labelIcoon = l.querySelector('[data-icon-name="TagIconBundle"]');
     const naam = l.querySelector(':scope > span');
     return naam.innerText.trim() === 'LD' && naam.getClientRects().length > 0
-      && getComputedStyle(naam).color === 'rgb(167, 156, 241)'
-      && getComputedStyle(l.querySelector('[data-icon-name="TagIconBundle"]')).display === 'none';
-  }), `focus-modus: labels houden hun naam, in de lichte kleur van hun icoon (${await page.evaluate(() => { const l = document.getElementById('folder-label'); const s = l.querySelector(':scope > span'); return [s.getClientRects().length, getComputedStyle(l.querySelector('[data-icon-name="TagIconBundle"]')).display].join('|'); })})`);
+      && labelIcoon.getBoundingClientRect().width > 0
+      && x(labelIcoon) === x(inbox.querySelector('i'))
+      && [...inbox.querySelectorAll(':scope > span')].every((s) => !s.getClientRects().length)
+      && getComputedStyle(document.getElementById('afspraak')).display === 'none';
+  }), 'focus-modus: labels icoon + naam, mappen alleen icoon, alles links gelijk; afspraak rechtsboven weg');
+  // Outlook tekent een map bij hover opnieuw: het resultaat mag daar niet van afhangen
+  await page.evaluate(() => { const l = document.getElementById('folder-label'); l.outerHTML = l.outerHTML; });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => {
+    const l = document.getElementById('folder-label');
+    return l.querySelector(':scope > span').getClientRects().length > 0
+      && l.querySelector('[data-icon-name="TagIconBundle"]').getBoundingClientRect().width > 0;
+  }), 'focus-modus: na opnieuw tekenen (hover) blijven icoon en naam van het label staan');
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
     const regio = nav.parentElement.getBoundingClientRect();
     const inbox = document.getElementById('folder-inbox');
     const icoon = inbox.querySelector('i');
-    return regio.width <= 70 && regio.width > 0 && nav.getBoundingClientRect().height > 200
-      && inbox.querySelector(':scope > span').innerText.trim() === ''
+    return regio.width <= 110 && regio.width > 0 && nav.getBoundingClientRect().height > 200
+      && !inbox.querySelector(':scope > span').getClientRects().length
       && icoon.getBoundingClientRect().width > 0 && icoon.textContent === '\uf282'
       && document.getElementById('account').innerText.trim() === ''
       && getComputedStyle(document.getElementById('LeftRail')).display === 'none'

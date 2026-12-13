@@ -199,15 +199,17 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 }
 #owt-toast[hidden] { display: none; }
 
-/* Focus-modus: mappenlijst smaller met alleen iconen; de accountregel en de app-balk links verdwijnen.
+/* Focus-modus: smalle mappenkolom, alles links uitgelijnd: mappen alleen icoon, labels icoon + naam. De app-balk,
+ * kopregels en de accountregel verdwijnen. Alleen CSS op Outlooks elementen: Outlook tekent een map bij hover
+ * opnieuw, eigen spans/classes daarop gaan dan verloren.
  * Gemeten 2026-12-13: de breedte zit op de OUDER van NavigationPane ([role=region] "Navigatiedeelvenster", een
- * flex-kolom). Een flex-basis op NavigationPane zelf maakt hem dus 56 px HOOG en de mappen verdwijnen. De mappen staan
- * in een scroller waarvan de schuifbalk 18 px kost; zonder schuifbalk passen de iconen in 64 px. */
+ * flex-kolom); een flex-basis op NavigationPane zelf maakt hem 56 px HOOG. Map = treeitem > div (icoon, 54 px breed
+ * met het teken gecentreerd) + span(s) tekst; label = treeitem > div > i[data-icon-name=TagIconBundle] + span naam. */
 html[data-owt-focus] :has(> [data-app-section="NavigationPane"]) {
-  flex: 0 0 64px !important;
-  width: 64px !important;
-  min-width: 64px !important;
-  max-width: 64px !important;
+  flex: 0 0 104px !important;
+  width: 104px !important;
+  min-width: 104px !important;
+  max-width: 104px !important;
 }
 html[data-owt-focus] [data-app-section="NavigationPane"] {
   flex: 1 1 auto !important;
@@ -218,15 +220,29 @@ html[data-owt-focus] [data-app-section="NavigationPane"] {
 }
 html[data-owt-focus] [data-app-section="NavigationPane"] * { scrollbar-width: none !important; }
 html[data-owt-focus] #LeftRail { display: none !important; }
+/* Herinnering volgende afspraak rechtsboven in het lint (gegenereerde class .BofdC; vast: het enige menuitem
+ * direct in een kind van #TopBar, gemeten 2026-12-13). */
+html[data-owt-focus] #TopBar > div:has(> button[role="menuitem"]) { display: none !important; }
 /* Strak: alleen de favorieten. Kopregels (Favorieten met pijltje, het account, "Ga naar Groepen") zijn treeitems
- * met aria-level="1" en staan los van hun mappen (gemeten 2026-12-13), dus die kunnen weg zonder de mappen. */
+ * met aria-level="1" en staan los van hun mappen, dus die kunnen weg zonder de mappen. */
 html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"] { display: none !important; }
-/* Labels in de mappenlijst houden in focus hun naam (past in 64 px, gemeten); het tag-icoon wijkt. */
-html[data-owt-focus] .owt-focus-label [data-icon-name="TagIconBundle"] { display: none !important; }
-html[data-owt-focus] .owt-focus-label > span {
-  font-size: 12px !important; padding-left: 4px !important;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--owt-label-kleur, inherit) !important;
+/* Icoonvak: 24 px, teken links, voor mappen en labels gelijk. */
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > div:first-child {
+  flex: 0 0 24px !important; width: 24px !important; min-width: 24px !important; max-width: 24px !important;
+  margin: 0 6px 0 0 !important; padding: 0 !important; justify-content: flex-start !important; overflow: hidden;
 }
-html[data-owt-focus] .owt-focus-tekst,
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > div:first-child * {
+  justify-content: flex-start !important; margin-left: 0 !important; padding-left: 0 !important;
+}
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > div:first-child i {
+  width: 20px !important; min-width: 20px !important;
+}
+/* Mappen: tekst (naam en aantal ongelezen) weg. Labels: naam blijft. */
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"]:not(:has([data-icon-name="TagIconBundle"])) > span {
+  display: none !important;
+}
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"]:has([data-icon-name="TagIconBundle"]) > span {
+  display: block !important; padding-left: 0 !important; font-size: 12px !important;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }
