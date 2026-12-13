@@ -405,7 +405,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     const regio = nav.parentElement.getBoundingClientRect();
     const inbox = document.getElementById('folder-inbox');
     const icoon = inbox.querySelector('i');
-    return regio.width <= 110 && regio.width > 0 && nav.getBoundingClientRect().height > 200
+    return regio.width >= 120 && regio.width <= 135 && nav.getBoundingClientRect().height > 200
       && inbox.querySelector(':scope > span').innerText.includes('Postvak IN')
       && inbox.querySelector(':scope > span').getClientRects().length > 0
       && icoon.getBoundingClientRect().width > 0 && icoon.textContent === '\uf282'

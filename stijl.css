@@ -206,10 +206,10 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
  * flex-kolom); een flex-basis op NavigationPane zelf maakt hem 56 px HOOG. Map = treeitem > div (icoon, 54 px breed
  * met het teken gecentreerd) + span(s) tekst; label = treeitem > div > i[data-icon-name=TagIconBundle] + span naam. */
 html[data-owt-focus] :has(> [data-app-section="NavigationPane"]) {
-  flex: 0 0 104px !important;
-  width: 104px !important;
-  min-width: 104px !important;
-  max-width: 104px !important;
+  flex: 0 0 128px !important;
+  width: 128px !important;
+  min-width: 128px !important;
+  max-width: 128px !important;
 }
 html[data-owt-focus] [data-app-section="NavigationPane"] {
   flex: 1 1 auto !important;
