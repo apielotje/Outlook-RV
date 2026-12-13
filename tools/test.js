@@ -73,6 +73,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     window.zoekLog = [];
     document.getElementById('topSearchInput').addEventListener('focus', () => { document.getElementById('searchScopeButtonId').style.display = ''; });
     document.getElementById('topSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') zoekLog.push(document.getElementById('searchScopeButtonId').textContent + '|' + e.target.value); });
+    // Zoals gemeten: bij typen verschijnen suggesties; een categorie heeft het tag-icoon en aria-label "Suggestie voor categorie - X".
+    document.getElementById('topSearchInput').addEventListener('input', (e) => {
+      document.getElementById('suggesties')?.remove();
+      const v = e.target.value; if (!['SOB', 'LD', 'Project'].includes(v)) return;
+      const lb = document.createElement('div'); lb.id = 'suggesties'; lb.setAttribute('role', 'listbox');
+      lb.innerHTML = '<div role="option" id="searchSuggestion-0"><i data-icon-name="ContactCardRegular_OwaCtxMenuHoverBundle"></i><span>' + v + ' persoon</span></div>'
+        + '<div role="option" id="searchSuggestion-1" aria-label="Suggestie voor categorie - ' + v + '"><i data-icon-name="TagIconBundle"></i><span>' + v + '</span></div>';
+      lb.querySelector('#searchSuggestion-1').addEventListener('click', () => { zoekLog.push(document.getElementById('searchScopeButtonId').textContent + '|categorie-suggestie:' + v); e.target.value = ''; lb.remove(); });
+      document.body.append(lb);
+    });
     document.getElementById('searchScopeButtonId').addEventListener('click', () => {
       const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.id = 'bereikmenu';
       for (const t of ['Alle mappen', 'Huidige map', 'Submappen']) {
@@ -379,8 +389,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.click('#folder-label-sob > span');
   await page.waitForFunction(() => zoekLog.length > 0, null, { timeout: 3000 }).catch(() => {});
   const zoek = await page.evaluate(() => ({ log: zoekLog.join(';'), map: labelMapGeopend }));
-  check(zoek.log === 'Huidige map|category:"SOB"' && zoek.map === 0,
-    `labels: klik op label in Favorieten zoekt in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
+  check(zoek.log === 'Huidige map|categorie-suggestie:SOB' && zoek.map === 0,
+    `labels: klik op label in Favorieten kiest de categorie-suggestie in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
   await page.click('#folder-inbox > span');
   check(await page.evaluate(() => labelMapGeopend === 0 && zoekLog.length === 1), 'labels: klik op een gewone map blijft gewoon werken');
   // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen
