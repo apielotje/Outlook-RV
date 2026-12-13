@@ -202,3 +202,9 @@ Goed bevonden: Aan (`contenteditable` in `role=group`), Berichttekst in opstelle
 - Thema-variabelen op body: `--colorSubtleBackgroundHover` #383838, `--colorSubtleBackgroundPressed` #2e2e2e,
   `--colorBrandBackgroundHover` #0f6cbd, `--borderRadiusMedium` 4px, `--fontFamilyBase` Segoe UI.
 - In RV-modus schuift `#owt-rv-balk` 3px over de tabrij; een streepje op bottom 0 valt daardoor weg.
+
+## Labels in Favorieten (gemeten 2026-12-13)
+- In `[data-app-section="NavigationPane"]` is elk label een `[role=treeitem][aria-level="2"]` met
+  `i[data-icon-name="TagIconBundle"]` (twee `<i>`-lagen: donker en licht, de lichte is de labelkleur) en de naam in
+  `:scope > span`. De treeitems zijn geen broers van hun kopregel; het blok Favorieten = alle treeitems na de eerste
+  `aria-level="1"` tot de volgende. De DOM-volgorde is de volgorde op het scherm (slepen in Favorieten verandert hem).

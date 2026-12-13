@@ -56,9 +56,12 @@ zelf bijwerken vanaf deze openbare repo.
   Klikken in een rij (`categorie(naam, wil)`). Het zetten zelf: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
   anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu én zijn omlijsting zijn tijdens die klik
   onzichtbaar (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Outlook laat het menu na een
-  keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de categorieën maximaal één keer per
-  dag uit dat menu (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen
-  knoppen en kleuren.
+  keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de labels bij elke paginalading uit
+  Favorieten in de mappenlijst (`leesFavorieten`: treeitems met `[data-icon-name="TagIconBundle"]` tussen de eerste
+  kopregel `aria-level="1"` en de volgende; DOM-volgorde = schermvolgorde; kleur = laatste icoonlaag), alleen namen en
+  kleuren, lokaal in `gegevens.outlookCategorieen` (`outlookCategorieenBron: 'favorieten'`). Geen ↻-knop meer. Staan er
+  geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Gegevens > labels blijft voor eigen
+  knoppen en kleuren (die staan vooraan).
 - `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML

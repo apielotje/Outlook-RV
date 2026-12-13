@@ -20,9 +20,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
           <div role="treeitem" aria-level="2" id="folder-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span><span>65</span></div>
           <div role="treeitem" aria-level="2" id="folder-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archiveren</span></div>
           <div role="treeitem" aria-level="2" id="folder-label" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
+          <div role="treeitem" aria-level="2" id="folder-label-sob" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(0, 55, 58)">&#xf282;</i><i aria-hidden="true" style="color:rgb(88, 211, 219)">&#xf283;</i></span></i></div><span>SOB</span></div>
+          <div role="treeitem" aria-level="2" id="folder-label-project" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(58, 47, 0)">&#xf282;</i><i aria-hidden="true" style="color:rgb(193, 156, 0)">&#xf283;</i></span></i></div><span>Project</span></div>
           <div role="treeitem" id="account" aria-level="1" aria-expanded="true"><span>r.koops@ma-web.nl</span></div>
           <div role="treeitem" aria-level="2" id="alle-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span></div>
           <div role="treeitem" aria-level="2" id="alle-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archief</span></div>
+          <div role="treeitem" aria-level="2" id="alle-label" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(1, 2, 3)">&#xf282;</i><i aria-hidden="true" style="color:rgb(4, 5, 6)">&#xf283;</i></span></i></div><span>Buitenfavoriet</span></div>
           <div role="treeitem" id="kop-groepen" aria-level="1"><span>Ga naar Groepen</span></div>
         </div>
       </div>
@@ -336,9 +339,15 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.click('#owt-rv-tab');
   check(await page.evaluate(() => document.documentElement.hasAttribute('data-owt-rv')), 'RV-tab weer aan');
 
-  // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
-  await page.waitForFunction(() => document.querySelector('.owt-kopbalk')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
-  check((await page.locator('.owt-kopbalk').textContent()).includes('Project'), 'labels: categorieën automatisch uit Outlook ingelezen');
+  // Labels: bij het laden uit Favorieten (volgorde LD, SOB, Project; het menu heeft SOB, LD, Project), niet daarbuiten
+  await page.waitForFunction(() => document.querySelector('.owt-kopbalk .owt-pil[data-naam="Project"]'), null, { timeout: 5000 }).catch(() => {});
+  const favStaat = await page.evaluate(() => {
+    const pillen = [...document.querySelectorAll('.owt-kopbalk .owt-pil')].map((b) => b.dataset.naam);
+    return { pillen, ld: pillen.indexOf('LD'), sob: pillen.indexOf('SOB'), project: pillen.includes('Project'),
+      buiten: pillen.includes('Buitenfavoriet'), herlaad: [...document.querySelectorAll('.owt-kopbalk button')].some((b) => b.textContent === '↻') };
+  });
+  check(favStaat.ld === 0 && favStaat.sob === 1 && favStaat.project && !favStaat.buiten && !favStaat.herlaad,
+    `labels: uit Favorieten in die volgorde, niets van buiten Favorieten, geen ↻-knop (${favStaat.pillen.join(',')})`);
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'),
     'labels: menu Categoriseren daarna weer dicht');
   check(await page.locator('.owt-kopbalk .owt-pil').count() >= 3, `labels: pillen voor eigen labels én Outlook-categorieën (${await page.locator('.owt-kopbalk .owt-pil').allTextContents()})`);

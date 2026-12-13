@@ -1,4 +1,5 @@
-/* Snel labelen: knoppen per label bij een geopende mail. Een klik opent het native menu Categoriseren van Outlook en
+/* Snel labelen: knoppen per label bij een geopende mail. De labels komen bij elke paginalading uit Favorieten in de
+ * mappenlijst (volgorde en kleur daarvan); staan daar geen labels, dan uit het menu Categoriseren. Een klik opent het native menu Categoriseren van Outlook en
  * klikt de categorie met dezelfde naam aan (nog eens klikken = weghalen). De categorieën leest de module zelf uit dat
  * menu (namen alleen lokaal in chrome.storage); Gegevens > labels blijft voor eigen knoppen en kleuren. */
 Ext.register({
@@ -39,9 +40,43 @@ Ext.register({
 
   plaats(Ext) {
     this._ext = Ext;
+    this.leesFavorieten(Ext);
     const koppen = Hulp.onderwerpen();
     for (const onderwerp of koppen) this.kopbalk(Ext, onderwerp);
     if (koppen.length) this.misschienInlezen(Ext);
+  },
+
+  /* Bij elke paginalading: de labels uit Favorieten in de mappenlijst (treeitems met het tag-icoon
+   * i[data-icon-name="TagIconBundle"], gemeten 2026-12-13; DOM-volgorde = schermvolgorde), in die volgorde en met de lichte kleur van hun icoon.
+   * Geen menu nodig; alleen namen en kleuren, lokaal in chrome.storage. Alleen opslaan als er iets veranderd is. */
+  leesFavorieten(Ext) {
+    if (this._favGelezen) return;
+    // Alleen het eerste blok (Favorieten): de treeitems na de eerste kopregel (aria-level 1) tot de volgende.
+    const alle = [...document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"]')];
+    const kop = alle.findIndex((i) => i.getAttribute('aria-level') === '1');
+    if (kop < 0) return;
+    const eind = alle.findIndex((i, n) => n > kop && i.getAttribute('aria-level') === '1');
+    const items = alle.slice(kop + 1, eind < 0 ? undefined : eind).filter((i) => i.querySelector('[data-icon-name="TagIconBundle"]'));
+    if (!items.length) return;
+    this._favGelezen = true;
+    const lijst = [];
+    const gezien = new Set();
+    for (const item of items) {
+      const naam = ((item.querySelector(':scope > span') || item).textContent || '')
+        .replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+      if (!naam || gezien.has(naam.toLowerCase())) continue;
+      gezien.add(naam.toLowerCase());
+      const lagen = [...item.querySelectorAll('[data-icon-name="TagIconBundle"] i')].filter((i) => !i.children.length);
+      const kleur = lagen.length ? getComputedStyle(lagen[lagen.length - 1]).color : '';
+      lijst.push({ naam, kleur });
+    }
+    if (!lijst.length) return;
+    const oud = Ext.gegevens.outlookCategorieen || [];
+    const zelfde = oud.length === lijst.length && oud.every((c, i) => c.naam === lijst[i].naam && c.kleur === lijst[i].kleur);
+    if (zelfde && Ext.gegevens.outlookCategorieenBron === 'favorieten') return;
+    chrome.storage.local.get('gegevens').then(({ gegevens }) => chrome.storage.local.set({ gegevens: {
+      ...(gegevens || {}), outlookCategorieen: lijst, outlookCategorieenBron: 'favorieten', outlookCategorieenTijd: Date.now(),
+    } })).catch(() => { this._favGelezen = false; });
   },
 
   /* Welke categorieën staan nu echt op de mail: de naam in de native pillen (ook als die verborgen zijn). Geeft ook
@@ -80,7 +115,7 @@ Ext.register({
         const b = Hulp.el('button', { class: 'owt-pil', type: 'button', 'data-naam': l.naam, text: l.naam });
         b.addEventListener('click', (e) => { e.stopPropagation(); this.wissel(onderwerp, l.naam); });
         return b;
-      }), Hulp.knop('↻', 'Categorieën uit Outlook opnieuw inlezen', () => this.haalCategorieen()));
+      }));   // geen ↻-knop meer: de labels worden bij elke paginalading uit Favorieten gelezen
       s.dataset.namen = namen.join('\n');
     }
     for (const b of s.querySelectorAll('.owt-pil')) {
@@ -116,9 +151,9 @@ Ext.register({
     });
   },
 
-  /* De categorieën van Outlook veranderen zelden: hooguit één keer per dag het menu inlezen. */
+  /* Terugval als er geen labels bij Favorieten staan: het menu Categoriseren inlezen, hooguit één keer per dag. */
   misschienInlezen(Ext) {
-    if (this._bezig || this._geprobeerd) return;
+    if (this._bezig || this._geprobeerd || this._favGelezen || Ext.gegevens.outlookCategorieenBron === 'favorieten') return;
     const oud = Number(Ext.gegevens.outlookCategorieenTijd || 0);
     if (Date.now() - oud < 24 * 60 * 60 * 1000) return;
     this.haalCategorieen();
@@ -152,7 +187,7 @@ Ext.register({
       await this.sluitMenu(knop);
       if (!categorieen.length) return;
       const { gegevens } = await chrome.storage.local.get('gegevens');
-      await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), outlookCategorieen: categorieen, outlookCategorieenTijd: Date.now() } });
+      await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), outlookCategorieen: categorieen, outlookCategorieenBron: 'menu', outlookCategorieenTijd: Date.now() } });
       melding(`${categorieen.length} Outlook-categorieën ingelezen als labels.`);
     } catch { /* menu niet gevonden of extensie herladen: volgende keer opnieuw */ }
     finally {
