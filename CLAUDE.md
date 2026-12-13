@@ -32,9 +32,9 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
   Maakt de mappenkolom 104px: de breedte zit op de OUDER van NavigationPane (region, flex-kolom; een flex-basis op
   NavigationPane zelf maakt hem 56px hoog = mappen weg), schuifbalk verborgen. Alles links uitgelijnd in een
-  icoonvak van 24px: mappen alleen icoon, labels (`[data-icon-name="TagIconBundle"]`) icoon + naam. Verbergt de
-  kopregels (`aria-level="1"`: Favorieten, account, Groepen), de accountregel (kleinste element met een e-mailadres),
-  `#LeftRail` (app-balk) en de afspraak-herinnering rechtsboven (`#TopBar > div:has(> button[role=menuitem])`).
+  icoonvak van 24px: mappen én labels (`[data-icon-name="TagIconBundle"]`) icoon + naam (naam kort indien nodig).
+  Verbergt de kopregels (`aria-level="1"`: Favorieten, account, Groepen), de accountregel (kleinste element met een
+  e-mailadres), `#LeftRail` (app-balk) en de afspraak-herinnering rechtsboven (`#TopBar > div:has(> button[role=menuitem])`).
   Dit alles met alleen CSS: Outlook tekent een map bij hover opnieuw, eigen spans/classes daarop gaan dan verloren.
   `focusSelectors` geldt voor extra elementen; selectors die de mappenlijst raken worden gefilterd.
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
@@ -68,6 +68,26 @@ op 2026-12-13 in de echte Outlook is gemeten: indeling, `data-app-section`'s, ar
 Categoriseren, thema-variabelen en wat de extensie daar nu fout doet (sectie Afwijkingen). Je kunt zelf niet in de
 browser kijken: ga uit van dat bestand, niet van aannames. Past de pagina er niet meer bij, vraag de gebruiker
 `tools/meet-outlook.js` te draaien en werk het bestand bij.
+
+## Aanpak bij UI-wijzigingen (geleerd van 0.8.5/0.8.6)
+- **Eerst meten, dan code.** Werk `docs/outlook-pagina.md` bij met de echte DOM vóór je selectors of CSS aanpast:
+  welke ouder de breedte/hoogte bepaalt, `aria-level`s, icoonlettertype-tekens in `<i aria-hidden>`, labels
+  (`data-icon-name="TagIconBundle"`), schuifbalk/padding en posities. Geen aannames.
+- **Mock gelijk aan de meting.** Bouw `tools/test.js` na zoals de pagina echt is (flex-ouder, scroller, icoonletters,
+  `aria-level`, labelkleuren) en test ook **opnieuw tekenen na hover**. Zet in de testmelding de gemeten waarden
+  (breedte, hoogte, `display`, x-positie), zodat een fout meteen uitlegbaar is.
+- **Layout: zit de maat op de juiste laag?** Een breedte/`flex-basis` op een kind van een flex-kolom kan de hoogte
+  bepalen (NavigationPane werd 56px hoog en de mappen verdwenen). Zet de breedte op de ouder die de kolom bepaalt en
+  geef het kind `flex: 1 1 auto; width: 100%`.
+- **Iconen zijn soms tekst.** Fluent-iconen in de mappenlijst zijn glyphs uit een icoonlettertype in
+  `<i aria-hidden="true">` (privégebied). Verberg niet blind alle tekst: sla `i`, `[aria-hidden]`,
+  `svg/img/[role=img]` en private-use-tekens over; gebruik liever een icoonvak van vaste maat.
+- **CSS boven injectie bij React-hertekenen.** Outlook tekent een map bij hover opnieuw; eigen spans/classes op die
+  elementen verdwijnen dan. Los zulke dingen op met stabiele structuur-selectors (`[role=treeitem]`, `aria-level`,
+  `:has(> [data-app-section=…])`) en CSS, niet met injecties.
+- **Kleinste element voor identificatie.** Voor bijvoorbeeld het account: het kleinste element met een e-mailadres
+  nemen, niet een ouder die ook alle mappen bevat.
+- **Schrijf de `waarom` in CLAUDE.md/docs**, niet alleen de selector; anders maakt de volgende ronde dezelfde fout.
 
 ## Regels
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**.

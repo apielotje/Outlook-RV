@@ -199,7 +199,7 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 }
 #owt-toast[hidden] { display: none; }
 
-/* Focus-modus: smalle mappenkolom, alles links uitgelijnd: mappen alleen icoon, labels icoon + naam. De app-balk,
+/* Focus-modus: smalle mappenkolom, alles links uitgelijnd: mappen én labels met icoon + naam. De app-balk,
  * kopregels en de accountregel verdwijnen. Alleen CSS op Outlooks elementen: Outlook tekent een map bij hover
  * opnieuw, eigen spans/classes daarop gaan dan verloren.
  * Gemeten 2026-12-13: de breedte zit op de OUDER van NavigationPane ([role=region] "Navigatiedeelvenster", een
@@ -237,12 +237,12 @@ html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-
 html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > div:first-child i {
   width: 20px !important; min-width: 20px !important;
 }
-/* Mappen: tekst (naam en aantal ongelezen) weg. Labels: naam blijft. */
-html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"]:not(:has([data-icon-name="TagIconBundle"])) > span {
-  display: none !important;
-}
-html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"]:has([data-icon-name="TagIconBundle"]) > span {
+/* Mappen én labels: icoon + naam; de naam kort indien nodig, het aantal ongelezen blijft zichtbaar. */
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > span {
   display: block !important; padding-left: 0 !important; font-size: 12px !important;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="2"] > span:first-of-type {
+  flex: 1 1 auto; min-width: 0;
 }
 html[data-owt-focus] .owt-focus-verberg { display: none !important; }

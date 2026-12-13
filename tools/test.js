@@ -385,12 +385,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     const x = (n) => Math.round(n.getBoundingClientRect().x);
     const labelIcoon = l.querySelector('[data-icon-name="TagIconBundle"]');
     const naam = l.querySelector(':scope > span');
+    const inboxNaam = inbox.querySelector(':scope > span');
     return naam.innerText.trim() === 'LD' && naam.getClientRects().length > 0
       && labelIcoon.getBoundingClientRect().width > 0
       && x(labelIcoon) === x(inbox.querySelector('i'))
-      && [...inbox.querySelectorAll(':scope > span')].every((s) => !s.getClientRects().length)
+      && inboxNaam.innerText.includes('Postvak IN') && inboxNaam.getClientRects().length > 0
       && getComputedStyle(document.getElementById('afspraak')).display === 'none';
-  }), 'focus-modus: labels icoon + naam, mappen alleen icoon, alles links gelijk; afspraak rechtsboven weg');
+  }), 'focus-modus: labels én mappen met icoon + naam, alles links gelijk; afspraak rechtsboven weg');
   // Outlook tekent een map bij hover opnieuw: het resultaat mag daar niet van afhangen
   await page.evaluate(() => { const l = document.getElementById('folder-label'); l.outerHTML = l.outerHTML; });
   await page.waitForTimeout(300);
@@ -405,12 +406,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     const inbox = document.getElementById('folder-inbox');
     const icoon = inbox.querySelector('i');
     return regio.width <= 110 && regio.width > 0 && nav.getBoundingClientRect().height > 200
-      && !inbox.querySelector(':scope > span').getClientRects().length
+      && inbox.querySelector(':scope > span').innerText.includes('Postvak IN')
+      && inbox.querySelector(':scope > span').getClientRects().length > 0
       && icoon.getBoundingClientRect().width > 0 && icoon.textContent === '\uf282'
       && document.getElementById('account').innerText.trim() === ''
       && getComputedStyle(document.getElementById('LeftRail')).display === 'none'
       && getComputedStyle(document.getElementById('kop-favorieten')).display === 'none';
-  }), `focus-modus: mappenkolom smal (op de ouder), volle hoogte, icoon zichtbaar; tekst, account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), JSON.stringify(document.getElementById('account').innerText), getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
+  }), `focus-modus: mappenkolom smal (op de ouder), volle hoogte, icoon + naam zichtbaar; account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), JSON.stringify(document.getElementById('account').innerText), getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
   await page.keyboard.press('Alt+Shift+F');
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');

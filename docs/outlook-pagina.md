@@ -25,8 +25,9 @@ bestand bijwerken, niet gokken.
 Er bestaan **geen** `[data-app-section="ConversationContainer"]`, `[data-app-section="ReadingPane"]`,
 `[data-app-section="ads"]` of `#owaadbar` (wel in `hulp.js`/`stijl.css`; kunnen blijven als reserve, ze doen nu niets).
 
-De focus-modus van de extensie maakt `[data-app-section="NavigationPane"]` 56px, verbergt de tekst in
-`[role="treeitem"]` (iconen blijven) en verbergt de accountregel met een e-mailadres.
+De focus-modus van de extensie maakt de mappenkolom 104px (breedte op de ouder van NavigationPane), toont mappen en
+labels als icoon + naam en verbergt de kopregels, de accountregel, `#LeftRail` en de afspraakherinnering. Dit met
+alleen CSS, omdat Outlook een map bij hover opnieuw tekent.
 
 Andere stabiele id's: `#app`, `#appContainer`, `#mainApp`, `#MainModule`, `#TopBar`, `#BottomBar`, `#tablist`
 (lint-tabbladen), `#RightPaddle`, `#RibbonModeToggle`, `#mailListFilterMenu`, `#mailListSortMenu`,
