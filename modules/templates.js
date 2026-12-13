@@ -11,27 +11,30 @@ Ext.register({
   plaats(Ext) {
     const { L, aria, zichtbaar, el } = Hulp;
     const lijst = Ext.gegevens.templates || [];
-    this.plaatsRv(Ext);
-    if (!lijst.length) return;
-    for (const veld of [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)) {
-      const ouder = veld.parentElement;
-      if (!ouder || ouder.querySelector(':scope > .owt-templatebalk')) continue;
-      const kies = el('select', { class: 'owt-template-select', 'aria-label': 'Template invoegen' }, [
-        el('option', { value: '', text: '📝 Template…' }),
-        ...lijst.map((t, i) => el('option', { value: String(i), text: t.naam })),
-      ]);
-      kies.addEventListener('mousedown', (e) => e.stopPropagation());
-      kies.addEventListener('change', () => {
-        const t = (Ext.gegevens.templates || [])[Number(kies.value)];
-        kies.value = '';
-        if (t) this.invoegen(veld, t);
-      });
-      ouder.insertBefore(el('div', { class: 'owt-bar owt-templatebalk' }, [kies]), veld);
+    if (lijst.length) {
+      for (const veld of [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)) {
+        const ouder = veld.parentElement;
+        if (!ouder || ouder.querySelector(':scope > .owt-templatebalk')) continue;
+        const kies = el('select', { class: 'owt-template-select', 'aria-label': 'Template invoegen' }, [
+          el('option', { value: '', text: '📝 Template…' }),
+          ...lijst.map((t, i) => el('option', { value: String(i), text: t.naam })),
+        ]);
+        kies.addEventListener('mousedown', (e) => e.stopPropagation());
+        kies.addEventListener('change', () => {
+          const t = (Ext.gegevens.templates || [])[Number(kies.value)];
+          kies.value = '';
+          if (t) this.invoegen(veld, t);
+        });
+        ouder.insertBefore(el('div', { class: 'owt-bar owt-templatebalk' }, [kies]), veld);
+      }
     }
+    /* De RV-knop mag nooit de keuzelijst boven het bericht blokkeren. */
+    try { this.plaatsRv(Ext); } catch (e) { console.warn('[Outlook RV] templateknop', e); }
   },
 
   /* Knop in de RV-balk: opent een modal met de templates. */
   plaatsRv(Ext) {
+    if (typeof Hulp.rvbalk !== 'function' || typeof Hulp.sectie !== 'function') return;
     const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'templates', (s) => s.append(Hulp.knop('📝 Templates', 'Template kiezen en invoegen', () => this.modal(Ext))));
