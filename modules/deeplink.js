@@ -1,4 +1,5 @@
-/* Deeplink: knop 🔗 kopieert {origin}/mail/deeplink/read/{ItemID} van de open mail. Alleen het ID uit de URL. */
+/* Deeplink: knop 🔗 naast de labels kopieert {origin}/mail/deeplink/read/{ItemID} van de open mail. Alleen het ID
+ * uit de URL. */
 Ext.register({
   id: 'deeplink',
   init(Ext) {
@@ -6,7 +7,8 @@ Ext.register({
     Ext.klaar(() => this.plaats());
   },
   plaats() {
-    for (const { balk } of Hulp.mailbalken()) {
+    for (const onderwerp of Hulp.onderwerpen()) {
+      const balk = Hulp.kopbalk(onderwerp);
       Hulp.sectie(balk, 'deeplink', (s) => s.append(Hulp.knop('🔗', 'Directe link naar deze mail kopiëren', () => {
         const link = this.link();
         if (!link) { Hulp.melding('Geen mail-ID in de adresbalk gevonden.'); return; }

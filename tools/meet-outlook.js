@@ -54,7 +54,7 @@
   const checks = ['button[aria-label="Doorsturen"]', 'button[aria-label="Forward"]', 'button[aria-label="Categoriseren"]',
     'button[aria-label="Categorize"]', '#topSearchInput', '[data-app-section="MessageList"]', '[data-app-section="MailReadCompose"]',
     '[aria-label="Leesvenster"]', '[role="main"]', '[aria-label="Aan"]', '[aria-label="Berichttekst"]', '[aria-label="Mijn dag"]',
-    '#owt-lijstbalk', '.owt-mailbalk', '.owt-templatebalk'];
+    '#owt-rv-tab', '#owt-rv-balk', '.owt-kopbalk', '.owt-templatebalk'];
   for (const s of checks) { const a = [...document.querySelectorAll(s)]; uit.push(`${s}: ${a.length} (zichtbaar ${a.filter(vis).length})${a[0] && vis(a[0]) ? ` eerste ${rect(a[0])}` : ''}`); }
 
   uit.push('\n## Thema');

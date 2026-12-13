@@ -11,14 +11,30 @@ const ext = path.resolve(__dirname, '..');
 const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="LeftRail">rail</div>
   <div data-app-section="NavigationPane">navigatie</div>
-  <div data-app-section="Ribbon" role="region" aria-label="Lint"><div role="toolbar" aria-label="Lint">
-    <button aria-label="Forward">Forward</button>
-    <button aria-label="Categoriseren">Categoriseren</button>
-    <button aria-label="Premium">Premium</button>
-    <button aria-label="Viva Insights">Viva Insights</button>
-    <button aria-label="Apps">Apps</button>
-    <button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>
-  </div></div>
+  <div id="RibbonRoot" data-app-section="Ribbon" role="region" aria-label="Lint">
+    <div id="TopBar">
+      <button id="bestand" role="button">Bestand</button>
+      <div id="tablist" role="tablist">
+        <button role="tab" aria-selected="true">Start</button>
+        <button role="tab" aria-selected="false">Weergeven</button>
+        <button role="tab" aria-selected="false">Help</button>
+      </div>
+    </div>
+    <div id="BottomBar">
+      <div><div><div role="toolbar">
+        <div id="1-tabpanel" role="tabpanel"><div id="outerRibbonContainer">
+          <div role="toolbar" aria-label="Lint">
+            <button aria-label="Forward">Forward</button>
+            <button aria-label="Categoriseren">Categoriseren</button>
+            <button aria-label="Premium">Premium</button>
+            <button aria-label="Viva Insights">Viva Insights</button>
+            <button aria-label="Apps">Apps</button>
+            <button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>
+          </div>
+        </div></div>
+      </div></div></div>
+    </div>
+  </div>
   <div id="OwaTitleBar"><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
   <div id="lijstgebied">
     <div data-app-section="MessageList"><div role="listbox" aria-label="Berichtenlijst">berichten</div></div>
@@ -163,21 +179,33 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     check((await knop.innerText()).trim() === '' && await knop.locator('svg').isVisible(),
       `opschonen: ${naam} toont alleen het icoon`);
   }
-  await page.waitForFunction(() => document.querySelector('#samenvat')?.textContent.trim() === 'Samenvatten', null, { timeout: 3000 }).catch(() => {});
-  check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen: lange knoptekst ingekort');
-  check((await page.locator('#samenvat').getAttribute('aria-label')) === 'Samenvatten', 'opschonen: aria-label mee ingekort');
-  check(await page.locator('.owt-mailbalk').count() === 1, 'één balk bij de geopende mail (niet bij Doorsturen in het lint)');
+  check(await page.evaluate(() => document.getElementById('samenvat')?.classList.contains('owt-verborgen')),
+    'opschonen: losse samenvat-knop verborgen');
+
+  // RV-linttab staat standaard aan en heeft de globale knoppen
+  check(await page.evaluate(() => document.documentElement.hasAttribute('data-owt-rv')), 'RV-tab staat standaard aan');
   check(await page.evaluate(() => {
-    const balk = document.querySelector('.owt-mailbalk');
-    const acties = document.querySelector('[role="toolbar"][aria-label="Berichtacties"]');
-    return !!balk && !!acties && acties.nextElementSibling === balk;
-  }), 'mailbalk staat na Berichtacties bovenaan, niet bij Snelle acties');
+    const tab = document.getElementById('owt-rv-tab');
+    const bestand = document.getElementById('bestand');
+    return !!tab && tab.parentElement?.id === 'tablist' && tab.getAttribute('aria-selected') === 'true'
+      && !!(bestand.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), 'RV-tab staat na Bestand en is geselecteerd');
+  check(await page.locator('#owt-rv-balk .owt-sec-focus').count() === 1, 'focus staat in de RV-balk');
+  check(await page.locator('#owt-rv-balk .owt-sec-instellingen').count() === 1, '⚙ staat in de RV-balk');
   check(await page.evaluate(() => {
-    const balk = document.getElementById('owt-lijstbalk');
-    return !!balk && balk.parentElement?.getAttribute('data-app-section') === 'MessageList'
-      && balk.parentElement.firstElementChild === balk;
-  }), 'lijstbalk staat bovenaan ín de berichtenlijst (geen kolom ernaast)');
-  check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
+    const secties = [...document.querySelectorAll('#owt-rv-balk > .owt-sec')];
+    return secties.at(-1)?.classList.contains('owt-sec-instellingen');
+  }), '⚙ staat als laatste in de RV-balk');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('outerRibbonContainer')).visibility === 'hidden'),
+    'RV-tab verbergt de native lintinhoud');
+
+  // Tabwissel: Start toont de native lintinhoud, RV weer de slanke balk
+  await page.click('#tablist [role="tab"]:has-text("Start")');
+  check(await page.evaluate(() => !document.documentElement.hasAttribute('data-owt-rv')), 'Start-tab zet RV uit');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('outerRibbonContainer')).visibility !== 'hidden'),
+    'native lintinhoud weer zichtbaar op Start');
+  await page.click('#owt-rv-tab');
+  check(await page.evaluate(() => document.documentElement.hasAttribute('data-owt-rv')), 'RV-tab weer aan');
 
   // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
   await page.waitForFunction(() => document.querySelector('.owt-kopbalk')?.textContent.includes('Project'), null, { timeout: 5000 }).catch(() => {});
@@ -187,8 +215,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.locator('.owt-kopbalk .owt-pil').count() >= 3, `labels: pillen voor eigen labels én Outlook-categorieën (${await page.locator('.owt-kopbalk .owt-pil').allTextContents()})`);
   check(await page.evaluate(() => {
     const balk = document.querySelector('.owt-kopbalk');
-    return balk?.previousElementSibling?.id === 'CONV_test_SUBJECT' && !document.querySelector('.owt-sec-labels');
-  }), 'labels: in de kop naast het onderwerp, niet meer onderaan bij de mail');
+    return balk?.previousElementSibling?.id === 'CONV_test_SUBJECT' && !!balk.querySelector('.owt-sec-labels');
+  }), 'labels: in de kop naast het onderwerp');
+  check(await page.locator('.owt-kopbalk .owt-sec-todo').count() === 1, 'To-Do staat naast de labels');
+  check(await page.locator('.owt-kopbalk .owt-sec-deeplink').count() === 1, 'Deeplink staat naast de labels');
+  check(await page.evaluate(() => !document.querySelector('.owt-mailbalk') && !document.getElementById('owt-lijstbalk')),
+    'geen losse balken boven de mail of berichtenlijst meer');
   check(await page.evaluate(() => {
     const native = document.querySelector('#kop > div:has(> [id^="fui-InteractionTag-"])');
     const ld = document.querySelector('.owt-pil[data-naam="LD"]');
@@ -200,7 +232,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   // Geen dubbele balken na wijzigingen in de pagina
   await page.evaluate(() => document.body.append(document.createElement('div')));
   await page.waitForTimeout(400);
-  check(await page.locator('.owt-mailbalk').count() === 1 && await page.locator('.owt-sec-todo').count() === 1, 'geen duplicaten na een DOM-wijziging');
+  check(await page.locator('.owt-sec-todo').count() === 1 && await page.locator('#owt-rv-balk .owt-sec-focus').count() === 1, 'geen duplicaten na een DOM-wijziging');
 
   // To-Do router
   await page.click('.owt-sec-todo .owt-btn');
@@ -260,13 +292,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await sw.evaluate(() => chrome.storage.sync.set({ todo: false, opschonen: false }));
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 0, 'To-Do uit: menu weg');
-  check(await page.locator('[aria-label="Premium"]').isVisible(), 'opschonen uit: Premium weer zichtbaar');
-  check((await page.locator('#samenvat').textContent()).includes('Maak een samenvatting'), 'opschonen uit: knoptekst weer lang');
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('[aria-label="Premium"]')).display !== 'none'),
+    'opschonen uit: Premium niet meer door de extensie verborgen');
+  check(await page.evaluate(() => !document.getElementById('samenvat').classList.contains('owt-verborgen')),
+    'opschonen uit: samenvat-knop niet meer verborgen');
   check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen uit: knopteksten weer zichtbaar');
   await sw.evaluate(() => chrome.storage.sync.set({ todo: true, opschonen: true }));
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
-  check((await page.locator('#samenvat').textContent()).trim() === 'Samenvatten', 'opschonen weer aan: knoptekst weer kort');
+  check(await page.evaluate(() => document.getElementById('samenvat').classList.contains('owt-verborgen')),
+    'opschonen weer aan: samenvat-knop weer verborgen');
   check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).trim() === '', 'opschonen weer aan: weer icoon-only');
 
   // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad

@@ -23,11 +23,12 @@ html:not([data-owt-schoon-uit]) :is(
   display: none !important;
 }
 
-/* Door opschonen verborgen knoptekst (bijv. bij Beantwoorden/Doorsturen: alleen het icoon). */
+/* Door opschonen verborgen knop (samenvat-knop) en knoptekst (icoon-only). */
+.owt-verborgen,
 .owt-alleen-icoon-verborgen { display: none !important; }
 
 /* 2. Eigen elementen (prefix owt-) */
-.owt-bar, #owt-lijstbalk {
+.owt-bar {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -35,21 +36,51 @@ html:not([data-owt-schoon-uit]) :is(
   flex-wrap: wrap;
   font: 12px/1.2 "Segoe UI", system-ui, sans-serif;
 }
-.owt-bar:empty, #owt-lijstbalk:empty { display: none; }
-#owt-lijstbalk {
-  display: flex;
-  flex: 0 0 auto;
+.owt-bar:empty { display: none; }
+#owt-rv-balk {
+  display: none;
   width: 100%;
   box-sizing: border-box;
   margin: 0;
   padding: 4px 8px;
-  border-bottom: 1px solid var(--colorNeutralStroke1, rgba(128, 128, 128, .2));
   background: var(--colorNeutralBackground1, transparent);
   color: var(--colorNeutralForeground1, inherit);
 }
+html[data-owt-rv] #owt-rv-balk { display: flex; }
+
+/* Eigen lint-tab RV */
+.owt-rv-tab {
+  all: unset; box-sizing: border-box;
+  display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
+  cursor: pointer; border-radius: 4px 4px 0 0;
+  font: 600 14px var(--fontFamilyBase, "Segoe UI", sans-serif);
+  color: var(--colorNeutralForeground2, inherit);
+  white-space: nowrap;
+}
+.owt-rv-tab:hover { background: rgba(128, 128, 128, .12); }
+.owt-rv-tab[aria-selected="true"] {
+  color: var(--colorBrandForeground1, #2B88D8);
+  box-shadow: inset 0 -2px 0 var(--colorBrandForeground1, #2B88D8);
+}
+.owt-rv-tab:focus-visible { outline: 2px solid var(--colorBrandBackground, #2b7cd3); outline-offset: 1px; }
+
+/* RV actief: native lintinhoud onzichtbaar maar in de DOM (Categoriseren blijft programmatisch werken). */
+html[data-owt-rv] #BottomBar [role="tabpanel"] > :not(#owt-rv-balk) {
+  position: absolute !important;
+  inset: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-owt-rv] #BottomBar,
+html[data-owt-rv] #BottomBar > div { height: auto !important; min-height: 0 !important; }
+html[data-owt-rv] #BottomBar [role="toolbar"]:has(> [role="tabpanel"]) { height: auto !important; min-height: 0 !important; }
+html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-height: 36px !important; }
+
 .owt-sec { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 /* Vaste volgorde, ongeacht welke module eerst klaar is */
-.owt-sec-todo { order: 1; } .owt-sec-labels { order: 2; } .owt-sec-deeplink { order: 3; }
+.owt-kopbalk .owt-sec-labels { order: 1; }
+.owt-kopbalk .owt-sec-todo { order: 2; }
+.owt-kopbalk .owt-sec-deeplink { order: 3; }
 .owt-sec-focus { order: 1; } .owt-sec-instellingen { order: 2; margin-left: auto; }
 
 .owt-btn {

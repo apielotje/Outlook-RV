@@ -1,4 +1,4 @@
-/* Knop ⚙ in de balk boven de berichtenlijst: opent het zijpaneel, nog een klik sluit het.
+/* Knop ⚙ als laatste in de RV-balk: opent het zijpaneel, nog een klik sluit het.
  * Staat bewust niet in MODULES (modules.js): altijd aan, zodat je jezelf niet kunt buitensluiten.
  * Het icoon van de extensie opent het zijpaneel ook. */
 Ext.register({
@@ -8,7 +8,7 @@ Ext.register({
     Ext.klaar(() => this.plaats());
   },
   plaats() {
-    const balk = Hulp.lijstbalk();
+    const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'instellingen', (s) => s.append(Hulp.knop('⚙', 'Outlook RV: zijpaneel openen of sluiten', () => {
       const los = 'Outlook RV is bijgewerkt of herladen. Herlaad deze pagina om de knop weer te gebruiken.';

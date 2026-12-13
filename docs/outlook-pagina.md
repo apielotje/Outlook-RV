@@ -17,7 +17,7 @@ bestand bijwerken, niet gokken.
 | Copilot-knop in het lint | `[data-app-section="CopilotDabRibbon"]`, `#copilot-dab-main-button` | rechts in het lint |
 | Upsell-balk | `[data-app-section="UpsellBannerSection"]` | onder het lint, hoogte 0 (leeg) |
 | Mappen | `[data-app-section="NavigationPane"]`, `[role=region][aria-label="Navigatiedeelvenster"]`, boom `[role=tree]` | 50,185 246x671 |
-| **Outlook RV lijstbalk** | `#owt-lijstbalk` | sinds 0.2.1 bovenaan ín `MessageList` (volle breedte) |
+| **Outlook RV lint-tab** | `#owt-rv-tab` in `#tablist` (vóór Start); balk `#owt-rv-balk` in de native `[role="tabpanel"]` | staat standaard aan |
 | Berichtenlijst | `[data-app-section="MessageList"]`, `#MailList`, `[role=listbox]` (aria-label begint met "Berichtenlijst") | 410,185 381x671 |
 | Leesvenster / opstellen | `[data-app-section="MailReadCompose"]` = `[role=main][aria-label="Leesvenster"]`, `#ReadingPaneContainerId` | 792,185 1128x671 |
 | Meldingen | `[data-app-section="NotificationPane"]` | rechtsboven, 12x12 |
@@ -48,6 +48,14 @@ Knoppen (aria-label, allemaal `button`): Nieuw, Negeren, Blokkeren, Verwijderen,
 Aanmerken als phishing, Beantwoorden, Allen beantwoorden, **Doorsturen**, Vergadering, Delen met Teams, Verplaatsen,
 Opruimen, Regels, Snelle stappen, Alles markeren als gelezen, **Categoriseren**, Vlag, Uitstellen, Beleid, Afdrukken,
 Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisselen".
+
+### Eigen tab "RV" (vanaf 0.5.0)
+- "Bestand" is een losse menuknop vóór `#tablist` (geen `[role=tab]`). De tabbladen zelf zijn `[role=tab]` in
+  `#tablist` (gemeten: Start, Weergeven, Help, Prioriteit, Overige; tekst staat er soms dubbel in).
+- De native lintinhoud zit in een `[role=tabpanel]` in `#BottomBar`, met daarin `#outerRibbonContainer`.
+- Bij de RV-tab zet de extensie `html[data-owt-rv]`: de native inhoud blijft in de DOM (nodig om Categoriseren
+  programmatisch te kunnen klikken) maar wordt absoluut en `visibility:hidden` gezet; `#owt-rv-balk` is dan het enige
+  zichtbare kind van de tabpanel.
 
 ## Berichtenlijst
 - Kop: knoppen "Favoriete map", `#mailListFilterMenu` ("Filter"), `#mailListSortMenu` ("Gesorteerd: Op Datum").
@@ -126,8 +134,9 @@ meekleuren met licht/donker, bv. `background: var(--colorNeutralBackground1, Can
 
 Kandidaten om te verbergen die er wel zijn: `[data-app-section="CopilotDabRibbon"]`, `[data-app-section="UpsellBannerSection"]`,
 lintknoppen "Viva Insights", "Delen met Teams", app-balkknoppen "Copilot Chat", "Org Explorer", "Nieuwsbrieven".
-Sinds 0.4.2 verbergt de extensie ook "Viva Insights" en "Apps"/"Alle apps"; Beantwoorden, Allen beantwoorden en
-Doorsturen in `[role=toolbar][aria-label="Berichtacties"]` tonen alleen hun icoon.
+Sinds 0.5.0 verbergt de extensie ook "Viva Insights" en "Apps"/"Alle apps", plus de losse knop "Maak een
+samenvatting van dit e-mailbericht" (Copilot biedt die optie al); Beantwoorden, Allen beantwoorden en Doorsturen in
+`[role=toolbar][aria-label="Berichtacties"]` tonen alleen hun icoon.
 
 ## Afwijkingen (in 0.2.0; opgelost in 0.2.1)
 

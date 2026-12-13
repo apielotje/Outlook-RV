@@ -1,5 +1,5 @@
-/* To-Do router: menu ✓ To-Do bij een geopende mail. Een lijst kiezen start de native Doorsturen van Outlook en
- * vult todo+{bord}-{lijst}@{domein} in het veld Aan in. Versturen doe je zelf. Borden en lijsten: Gegevens > todo. */
+/* To-Do router: menu ✓ To-Do naast de labels bij een geopende mail. Een lijst kiezen start de native Doorsturen van
+ * Outlook en vult todo+{bord}-{lijst}@{domein} in het veld Aan in. Versturen doe je zelf. Borden: Gegevens > todo. */
 Ext.register({
   id: 'todo',
   init(Ext) {
@@ -10,11 +10,12 @@ Ext.register({
   },
   update(Ext) { Hulp.weg('todo'); this.plaats(Ext); },
   plaats(Ext) {
-    for (const { balk, doorsturen } of Hulp.mailbalken()) {
-      Hulp.sectie(balk, 'todo', (s) => s.append(this.menu(Ext, doorsturen)));
+    for (const onderwerp of Hulp.onderwerpen()) {
+      const balk = Hulp.kopbalk(onderwerp);
+      Hulp.sectie(balk, 'todo', (s) => s.append(this.menu(Ext)));
     }
   },
-  menu(Ext, doorsturen) {
+  menu(Ext) {
     const { el } = Hulp;
     const todo = Ext.gegevens.todo || {};
     const menu = el('div', { class: 'owt-menu', role: 'menu', hidden: '' });
@@ -26,20 +27,28 @@ Ext.register({
         const adres = todoAdres(todo, bord.id, lijst.id);
         menu.append(el('button', {
           class: 'owt-menu-item', type: 'button', role: 'menuitem', title: adres, text: lijst.naam,
-          onclick: (e) => { e.stopPropagation(); this.sluit(); this.doorsturen(doorsturen, adres); },
+          onclick: (e) => { e.stopPropagation(); this.sluit(); this.doorsturen(adres); },
         }));
       }
     }
     const knop = Hulp.knop('✓ To-Do ▾', 'Doorsturen naar een To-Do lijst', () => {
       const open = menu.hidden;
       this.sluit();
+      if (open) {
+        const r = knop.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.left = `${Math.max(4, Math.min(r.left, innerWidth - 240))}px`;
+        menu.style.top = `${r.bottom + 4}px`;
+      }
       menu.hidden = !open;
     });
     knop.setAttribute('aria-haspopup', 'menu');
     return el('div', { class: 'owt-dropdown' }, [knop, menu]);
   },
-  async doorsturen(knop, adres) {
+  async doorsturen(adres) {
     const { L, aria, zichtbaar, wachtOp, zetWaarde, melding } = Hulp;
+    const knop = Hulp.doorsturenKnop();
+    if (!knop) { melding('Open eerst een mail om door te sturen.'); return; }
     knop.click();
     const aan = await wachtOp(() => {
       const velden = [...document.querySelectorAll(`${aria('[contenteditable="true"]', L.aan)},${aria('input', L.aan)}`)].filter(zichtbaar);

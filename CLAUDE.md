@@ -11,16 +11,19 @@ zelf bijwerken vanaf deze openbare repo.
 - `kern.js` (`Ext`: register, klaar, volg, isAan, draai, start; `Ext.gegevens`). Wijziging in sync of in
   local.gegevens = opnieuw draaien (update van actieve modules).
 - `hulp.js` (`Hulp`): aria-labels NL/EN in `L`, LEESWEERGAVE, wachtOp, zetWaarde (React-input), toets, melding
-  (`#owt-toast`), knop. Gedeelde balken: `mailbalken()` (`.owt-mailbalk` direct na de toolbar met Doorsturen in de
-  leesweergave, dus niet het lint) en `lijstbalk()` (`#owt-lijstbalk` voor `[data-app-section="MessageList"]`).
-  Elke module zet een eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
+  (`#owt-toast`), knop. Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels, To-Do, deeplink)
+  en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een eigen
+  `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
+- `modules/lint.js` (niet in MODULES, altijd aan): eigen lint-tab "RV" vóór Start (`#tablist`), staat standaard aan;
+  verbergt de native lintinhoud via `html[data-owt-rv]` en toont de slanke RV-balk. Een klik op een native tab zet
+  hem weer uit; `Hulp.doorsturenKnop()` vindt de Doorsturen-knop van de open mail.
 - `modules/opschonen.js`: verberg-lijst staat in stijl.css onder `html:not([data-owt-schoon-uit])` (geen flikkering);
-  uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`. Kort ook de lange knoptekst
-  "Maak een samenvatting van dit e-mailbericht" in tot "Samenvatten" (ook aria-label/title; React zet het soms terug)
-  en maakt Beantwoorden/Allen beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
+  uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`. Verbergt de losse knop
+  "Maak een samenvatting van dit e-mailbericht" (Copilot heeft die optie al) en maakt Beantwoorden/Allen
+  beantwoorden/Doorsturen in Berichtacties icoon-only. Verbergt ook Viva Insights en Apps.
 - `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
-- `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
-  en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
+- `modules/todo.js`: menu ✓ To-Do naast de labels in de kopbalk; `Hulp.doorsturenKnop()` klikt native Doorsturen,
+  wacht op leeg veld Aan (contenteditable of input) en typt `adres;` (execCommand insertText). Versturen doe je zelf.
 - `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
   native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
   mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.
@@ -32,8 +35,8 @@ zelf bijwerken vanaf deze openbare repo.
   knoppen en kleuren.
 - `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
   ontvanger uit de pil in de groep van Aan; tekst met insertHTML bovenaan (citaat blijft eronder).
-- `modules/deeplink.js`: `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
-- `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ in de lijstbalk -> `open-paneel`.
+- `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
+- `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.
 - `background.js`, `github.js`, `bijwerken.js`, `map.js`, `welkom.*`: als in Simulise-RV (repo `apielotje/Outlook-RV`,
   tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).

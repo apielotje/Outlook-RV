@@ -8,7 +8,7 @@ Ext.register({
     Ext.klaar(() => this.plaats(Ext));
   },
   update(Ext) {
-    document.querySelectorAll('.owt-kopbalk').forEach((n) => { delete n.dataset.namen; });
+    Hulp.weg('labels');
     this.plaats(Ext);
   },
 
@@ -39,17 +39,9 @@ Ext.register({
 
   plaats(Ext) {
     this._ext = Ext;
-    const koppen = this.koppen();
+    const koppen = Hulp.onderwerpen();
     for (const onderwerp of koppen) this.kopbalk(Ext, onderwerp);
     if (koppen.length) this.misschienInlezen(Ext);
-  },
-
-  /* Labels in de kop van de mail, op de plek van de native categoriepillen (naast het onderwerp).
-   * Gemeten 2026-12-13: onderwerp = [role=heading] met id ..._SUBJECT; de native pillen zijn de broers erna, elk een
-   * div met een Fluent InteractionTag (id fui-InteractionTag-…) en een knop "<naam> verwijderen". */
-  koppen() {
-    return [...document.querySelectorAll(`${Hulp.LEESWEERGAVE.split(',').map((s) => `${s} [role="heading"][id$="_SUBJECT"]`).join(',')}`)]
-      .filter((n, i, a) => a.indexOf(n) === i && n.parentElement);
   },
 
   /* Welke categorieën staan nu echt op de mail: de naam in de native pillen (ook als die verborgen zijn). Geeft ook
@@ -66,18 +58,15 @@ Ext.register({
   },
 
   kopbalk(Ext, onderwerp) {
+    const balk = Hulp.kopbalk(onderwerp);
+    onderwerp.parentElement.classList.add('owt-kop');   // verbergt de native pillen (stijl.css)
+    const s = Hulp.sectie(balk, 'labels', () => {});
     const lijst = Hulp.labelLijst(Ext.gegevens);
     const sleutel = onderwerp.id;
-    let balk = onderwerp.parentElement.querySelector(':scope > .owt-kopbalk');
-    if (!balk) {
-      balk = Hulp.el('div', { class: 'owt-kopbalk', role: 'group', 'aria-label': 'Labels' });
-      onderwerp.after(balk);
-      onderwerp.parentElement.classList.add('owt-kop');   // verbergt de native pillen (stijl.css)
-    }
     if (!lijst.length) {
-      if (!balk.querySelector('.owt-laden')) {
-        balk.replaceChildren(Hulp.knop('🏷️ Categorieën laden', 'Categorieën uit het menu Categoriseren van Outlook inlezen', () => this.haalCategorieen()));
-        balk.firstChild.classList.add('owt-laden');
+      if (!s.querySelector('.owt-laden')) {
+        s.replaceChildren(Hulp.knop('🏷️ Categorieën laden', 'Categorieën uit het menu Categoriseren van Outlook inlezen', () => this.haalCategorieen()));
+        s.firstChild.classList.add('owt-laden');
       }
       return;
     }
@@ -86,15 +75,15 @@ Ext.register({
     for (const [naam, k] of echt) this._kleuren[naam] = k;   // kleuren onthouden, ook voor als het label er later af is
     const wens = (this._wens ||= {})[sleutel] || {};
     const namen = lijst.map((l) => l.naam);
-    if (balk.dataset.namen !== namen.join('\n')) {   // alleen opnieuw bouwen als de labels zelf veranderen
-      balk.replaceChildren(...lijst.map((l) => {
+    if (s.dataset.namen !== namen.join('\n')) {   // alleen opnieuw bouwen als de labels zelf veranderen
+      s.replaceChildren(...lijst.map((l) => {
         const b = Hulp.el('button', { class: 'owt-pil', type: 'button', 'data-naam': l.naam, text: l.naam });
         b.addEventListener('click', (e) => { e.stopPropagation(); this.wissel(onderwerp, l.naam); });
         return b;
       }), Hulp.knop('↻', 'Categorieën uit Outlook opnieuw inlezen', () => this.haalCategorieen()));
-      balk.dataset.namen = namen.join('\n');
+      s.dataset.namen = namen.join('\n');
     }
-    for (const b of balk.querySelectorAll('.owt-pil')) {
+    for (const b of s.querySelectorAll('.owt-pil')) {
       const naam = b.dataset.naam;
       const sl = naam.toLowerCase();
       const isEcht = echt.has(sl);
@@ -229,7 +218,7 @@ Ext.register({
   destroy() {
     this._stop?.();
     Hulp.weg('labels');
-    document.querySelectorAll('.owt-kopbalk').forEach((n) => n.remove());
+    document.querySelectorAll('.owt-kopbalk').forEach((n) => { if (!n.children.length) n.remove(); });
     document.querySelectorAll('.owt-kop').forEach((n) => n.classList.remove('owt-kop'));
   },
 });

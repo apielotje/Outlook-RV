@@ -1,4 +1,4 @@
-/* Focus-modus: klapt de navigatie in en uit (knop ◧ Focus in de lijstbalk en Alt+Shift+F).
+/* Focus-modus: klapt de navigatie in en uit (knop ◧ Focus in de RV-balk en Alt+Shift+F).
  * Welke elementen: Gegevens > focusSelectors. Stand onthouden per tabblad (sessionStorage). */
 Ext.register({
   id: 'focus',
@@ -29,7 +29,7 @@ Ext.register({
     return aan;
   },
   plaats() {
-    const balk = Hulp.lijstbalk();
+    const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'focus', (s) => {
       const b = Hulp.knop('◧ Focus', 'Navigatie in/uitklappen (Alt+Shift+F)', () => this.wissel());

@@ -3,8 +3,8 @@
  *
  * Gedeelde balken: elke module zet een eigen sectie (.owt-sec-<id>) in een gedeelde balk en haalt die bij destroy
  * weer weg. Zo kunnen modules los aan en uit.
- *   - mailbalken(): één balk direct na de knoppen van elke geopende mail (bij Doorsturen)
- *   - lijstbalk():  één balk boven de berichtenlijst
+ *   - kopbalk():  naast het onderwerp van een geopende mail (labels, To-Do, deeplink)
+ *   - rvbalk():   de slanke balk onder de eigen lint-tab "RV" (focus, instellingen)
  */
 (() => {
   if (globalThis.Hulp) return;
@@ -103,40 +103,42 @@
     return uit;
   }
 
-  /* Balk per geopende mail, direct na de berichtacties bovenaan (niet na "Snelle acties" onderaan).
-   * Geeft [{ balk, doorsturen }]. */
-  function mailbalken() {
-    const uit = [];
-    const ankers = new Set();
+  /* Onderwerp-koppen van geopende mails (één per bericht). */
+  function onderwerpen() {
+    const sels = LEESWEERGAVE.split(',').map((s) => `${s} [role="heading"][id$="_SUBJECT"]`).join(',');
+    return [...document.querySelectorAll(sels)].filter((n, i, a) => a.indexOf(n) === i && n.parentElement);
+  }
+
+  /* Balk naast het onderwerp; maakt hem als hij er nog niet is. */
+  function kopbalk(onderwerp) {
+    let balk = onderwerp.parentElement.querySelector(':scope > .owt-kopbalk');
+    if (!balk) {
+      balk = el('div', { class: 'owt-kopbalk', role: 'group', 'aria-label': 'Outlook RV' });
+      onderwerp.after(balk);
+    }
+    return balk;
+  }
+
+  /* De Doorsturen-knop van de open mail: bij voorkeur bovenaan in "Berichtacties", niet het menu-item onderaan. */
+  function doorsturenKnop() {
     const kandidaten = [...document.querySelectorAll(aria('button', L.doorsturen))]
       .filter((b) => zichtbaar(b) && !b.closest('[role="menu"]') && b.closest(LEESWEERGAVE));
-    /* Onderaan staat nog een Doorsturen als menu-item in "Snelle acties"; die slaan we over.
-     * Bij voorkeur de berichtacties bovenaan het bericht. */
     const snel = aria('[role="toolbar"]', L.snelleActies);
     const acties = aria('[role="toolbar"]', L.berichtacties);
     const boven = kandidaten.filter((b) => b.getAttribute('role') !== 'menuitem' && !b.closest(snel));
     const inActies = boven.filter((b) => b.closest(acties));
-    for (const fwd of (inActies.length ? inActies : boven.length ? boven : kandidaten)) {
-      const anker = fwd.closest('[role="toolbar"]') || fwd.parentElement;
-      if (!anker?.parentElement || ankers.has(anker)) continue;
-      ankers.add(anker);
-      let balk = anker.nextElementSibling;
-      if (!balk?.classList.contains('owt-mailbalk')) {
-        balk = el('div', { class: 'owt-bar owt-mailbalk', role: 'group', 'aria-label': 'Outlook RV' });
-        anker.after(balk);
-      }
-      uit.push({ balk, doorsturen: fwd });
-    }
-    return uit;
+    return (inActies.length ? inActies : boven.length ? boven : kandidaten)[0] || null;
   }
 
-  /* Balk bovenaan de berichtenlijst, als eerste kind van [data-app-section="MessageList"]. */
-  function lijstbalk() {
-    const lijst = eerste(document, '[data-app-section="MessageList"]');
-    if (!lijst) return null;
-    let balk = document.getElementById('owt-lijstbalk');
-    if (!balk) balk = el('div', { id: 'owt-lijstbalk', role: 'toolbar', 'aria-label': 'Outlook RV' });
-    if (lijst.firstElementChild !== balk) lijst.insertBefore(balk, lijst.firstChild);
+  /* De slanke RV-balk onder de eigen lint-tab. Staat in de native tabpanel; maakt hem als hij er nog niet is. */
+  function rvbalk() {
+    let balk = document.getElementById('owt-rv-balk');
+    if (balk?.isConnected) return balk;
+    const buiten = document.getElementById('outerRibbonContainer');
+    const paneel = buiten?.closest('[role="tabpanel"]') || eerste(document, '#BottomBar [role="tabpanel"]') || eerste(document, '[role="tabpanel"]');
+    if (!paneel) return null;
+    if (!balk) balk = el('div', { id: 'owt-rv-balk', class: 'owt-bar', role: 'toolbar', 'aria-label': 'Outlook RV' });
+    paneel.insertBefore(balk, paneel.firstChild);
     return balk;
   }
 
@@ -153,5 +155,5 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, mailbalken, lijstbalk, sectie, weg };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, rvbalk, sectie, weg };
 })();

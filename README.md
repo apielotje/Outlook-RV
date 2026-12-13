@@ -12,18 +12,21 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
 4. Er opent vanzelf een welkomstpagina: klik **Map kiezen** en kies dezelfde map. Eén keer; daarna werkt de
    extensie zichzelf bij.
-5. Open Outlook. Het zijpaneel open je met de knop **⚙** in de balk boven de berichtenlijst, of met het icoon
+5. Open Outlook. Het zijpaneel open je met de knop **⚙** in de RV-tab van het lint, of met het icoon
    van de extensie. Vul bij **Gegevens** je borden, lijsten en templates in. De categorieën die je in Outlook hebt
    aangemaakt, gebruikt de extensie automatisch als labels.
 
 ## Functies
+In het lint staat een eigen tab **RV** (standaard open) met de globale knoppen; To-Do en deeplink staan naast de
+labels boven de geopende mail. Het zijpaneel open je met **⚙** in de RV-tab of met het icoon van de extensie.
+
 | Module | Wat | Native basis |
 |---|---|---|
-| Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties + je eigen selectors; antwoordknoppen icoon-only; korte knopteksten (zonder flikkering) | CSS |
-| Focus-modus | Knop ◧ Focus of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
-| To-Do router | Menu ✓ To-Do bij een open mail: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
+| Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
+| Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
+| To-Do router | Menu ✓ To-Do naast de labels: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
 | Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
-| Deeplink | 🔗 kopieert `…/mail/deeplink/read/{ItemID}` | URL |
+| Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |
 | Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
 Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in
