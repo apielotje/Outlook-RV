@@ -20,9 +20,10 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
   en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
 - `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
-  anders zoekveld in het menu. Nog eens klikken = weghalen. Leest de categorieën maximaal één keer per dag uit dat menu
-  (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen knoppen en kleuren.
-- `modules/filterbalk.js`: zoekbalk (`input[aria-label=Zoeken|Search]`, `#topSearchInput`) met `category:"<naam>"` + Enter.
+  anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu is tijdens die klik onzichtbaar
+  (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Leest de categorieën maximaal één keer per
+  dag uit dat menu (alleen namen, lokaal in `gegevens.outlookCategorieen`); Gegevens > labels blijft voor eigen
+  knoppen en kleuren.
 - `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
   ontvanger uit de pil in de groep van Aan; tekst met insertHTML bovenaan (citaat blijft eronder).
 - `modules/deeplink.js`: `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.

@@ -30,9 +30,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   </div>
   <div id="fluent-default-layer-host"></div>
   <script>
-    window.gezocht = [];
     window.geklikt = [];
-    document.getElementById('topSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') gezocht.push(e.target.value); });
     document.querySelector('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]').onclick = () => {
       document.getElementById('opstellen').innerHTML = '<div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
         + '<div aria-label="Aan" contenteditable="true"></div></div>'
@@ -48,7 +46,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         + '<div role="menuitemcheckbox" aria-checked="false" aria-label="Project"><span>Project</span><span>Project</span></div>'
         + '<input aria-label="Categorie zoeken" type="text">';
       m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
-        i.onclick = (e) => { e.stopPropagation(); geklikt.push(i.getAttribute('aria-label')); host.innerHTML = ''; };
+        i.onclick = (e) => {
+          e.stopPropagation();
+          geklikt.push({ naam: i.getAttribute('aria-label'), verborgen: getComputedStyle(m).visibility === 'hidden' });
+          host.innerHTML = '';
+        };
       });
       host.append(m);
     };
@@ -128,7 +130,6 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     return !!balk && balk.parentElement?.getAttribute('data-app-section') === 'MessageList'
       && balk.parentElement.firstElementChild === balk;
   }), 'lijstbalk staat bovenaan ín de berichtenlijst (geen kolom ernaast)');
-  check(await page.locator('#owt-lijstbalk .owt-sec-filterbalk').count() === 1, 'filterbalk boven de berichtenlijst');
   check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
 
   // Labels: de categorieën uit het native menu worden automatisch ingelezen (Project staat niet in Gegevens)
@@ -155,17 +156,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   const body = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 
-  // Labelen via native Categoriseren
+  // Labelen via native Categoriseren (menu blijft onzichtbaar voor de gebruiker)
   await page.click('.owt-sec-labels .owt-btn:has-text("SOB")');
   await page.waitForTimeout(400);
-  check(await page.evaluate(() => geklikt.includes('SOB')),
-    'label: native categorie SOB aangeklikt via aria-label (tekst staat dubbel)');
+  check(await page.evaluate(() => geklikt.some((k) => k.naam === 'SOB' && k.verborgen)),
+    'label: categorie SOB direct aangeklikt terwijl het menu onzichtbaar bleef');
   check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
-
-  // Filteren via de zoekbalk
-  await page.click('.owt-sec-filterbalk .owt-btn:has-text("LD")');
-  await page.waitForTimeout(300);
-  check((await page.evaluate(() => gezocht)).includes('category:"LD"'), 'filter: zoekt category:"LD" via de zoekbalk');
 
   // Focus-modus
   await page.click('.owt-sec-focus .owt-btn');
@@ -200,8 +196,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await pn.goto(`chrome-extension://${id}/paneel.html`);
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
-  check(await pn.locator('#lijst input[type=checkbox]').count() === 7, 'zijpaneel: een schakelaar per module');
-  check(await pn.locator('#lijst details.ext-groep').count() === 4, 'zijpaneel: vier groepen');
+  check(await pn.locator('#lijst input[type=checkbox]').count() === 6, 'zijpaneel: een schakelaar per module');
+  check(await pn.locator('#lijst details.ext-groep').count() === 3, 'zijpaneel: drie groepen');
 
   // Gegevens: labels wijzigen werkt direct in Outlook; ongeldige JSON wordt geweigerd
   await pn.evaluate(() => { document.querySelector('#gegevens details[data-sleutel="labels"]').open = true; });
@@ -209,8 +205,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await labelsVak.fill('[{ "naam": "Nieuw", "kleur": "#000" }]');
   await pn.click('#gg-bewaar');
   check(await wachtOp('#gg-melding', 'Opgeslagen'), 'gegevens opgeslagen');
-  await page.waitForFunction(() => document.querySelector('.owt-sec-filterbalk')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
-  check((await page.locator('.owt-sec-filterbalk').textContent()).includes('Nieuw'), 'nieuw label staat direct in de filterbalk');
+  await page.waitForFunction(() => document.querySelector('.owt-sec-labels')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
+  check((await page.locator('.owt-sec-labels').textContent()).includes('Nieuw'), 'nieuw label staat direct in de labels bij de mail');
   await labelsVak.fill('[{ kapot');
   await pn.click('#gg-bewaar');
   check(await wachtOp('#gg-melding', 'Labels'), 'ongeldige JSON geweigerd met melding');

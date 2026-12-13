@@ -22,9 +22,8 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, advertenties + je eigen selectors (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
 | To-Do router | Menu ✓ To-Do bij een open mail: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
-| Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook (↻ ververst) | Categoriseren |
+| Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
 | Deeplink | 🔗 kopieert `…/mail/deeplink/read/{ItemID}` | URL |
-| Filterbalk | Zoekt `category:"<label>"` met de zoekbalk van Outlook; ✕ wist | Zoeken |
 | Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
 Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in

@@ -15,12 +15,6 @@
     categoriseren: ['Categorize', 'Categoriseren'],
     aan: ['To', 'Aan'],
     berichttekst: ['Message body', 'Berichttekst', 'Hoofdtekst van bericht'],
-    zoeken: [
-      'Search', 'Zoeken',
-      'Search for email, meetings, files and more', 'Search mail, meetings, files and more',
-      'Zoek naar e-mail, vergaderingen, bestanden en meer',
-    ],
-    zoekenSluiten: ['Exit search', 'Zoeken afsluiten', 'Clear search', 'Zoekopdracht wissen'],
     berichtacties: ['Message actions', 'Berichtacties'],
     snelleActies: ['Quick actions', 'Snelle acties'],
   };

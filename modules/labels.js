@@ -8,6 +8,19 @@ Ext.register({
     Ext.klaar(() => this.plaats(Ext));
   },
   update(Ext) { Hulp.weg('labels'); this.plaats(Ext); },
+
+  /* Het native menu Categoriseren even onzichtbaar maken: we klikken er toch programmatisch in, de gebruiker hoeft
+   * het niet te zien. visibility:hidden (geen display:none) houdt de items vindbaar en klikbaar. */
+  verbergMenu() {
+    if (document.getElementById('owt-label-stil')) return;
+    const st = document.createElement('style');
+    st.id = 'owt-label-stil';
+    st.textContent = '[role="menu"][aria-label="Categoriseren"], [role="menu"][aria-label="Categorize"],'
+      + ' #fluent-default-layer-host [role="menu"]:has([role="menuitemcheckbox"]) { visibility: hidden !important; }';
+    (document.head || document.documentElement).append(st);
+  },
+  toonMenu() { document.getElementById('owt-label-stil')?.remove(); },
+
   plaats(Ext) {
     const balken = Hulp.mailbalken();
     for (const { balk } of balken) {
@@ -37,12 +50,13 @@ Ext.register({
   /* Leest de categorieën uit het native menu Categoriseren (aria-label) en sluit het weer met dezelfde knop. */
   async haalCategorieen() {
     if (this._bezig) return;
-    const { L, aria, eerste, zichtbaar, wachtOp, melding } = Hulp;
+    const { L, aria, eerste, zichtbaar, wachtOp, slaap, melding } = Hulp;
     const knop = eerste(document, aria('button', L.categoriseren));
     if (!knop) return;
     this._geprobeerd = true;
     this._bezig = true;
     try {
+      this.verbergMenu();
       knop.click();
       const items = await wachtOp(() => {
         const gevonden = [...document.querySelectorAll('[role="menu"] [role="menuitemcheckbox"]')].filter(zichtbaar);
@@ -63,36 +77,49 @@ Ext.register({
       await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), outlookCategorieen: categorieen, outlookCategorieenTijd: Date.now() } });
       melding(`${categorieen.length} Outlook-categorieën ingelezen als labels.`);
     } catch { /* menu niet gevonden of extensie herladen: volgende keer opnieuw */ }
-    finally { this._bezig = false; }
+    finally {
+      await slaap(150);   // sluitanimatie niet laten flitsen
+      this.toonMenu();
+      this._bezig = false;
+    }
   },
 
   async categorie(naam) {
+    if (this._bezig) return;   // niet tegelijk met inlezen of een tweede klik
     const { L, aria, eerste, zichtbaar, wachtOp, zetWaarde, slaap, melding } = Hulp;
     const knop = eerste(document, aria('button', L.categoriseren));
     if (!knop) { melding('Knop "Categoriseren" niet zichtbaar. Zet hem in het lint (tab Start).'); return; }
-    knop.click();
-    /* aria-label is de categorienaam; textContent staat er twee keer in en title ontbreekt. */
-    const naamVan = (i) => (i.getAttribute('aria-label') || i.innerText || i.textContent || '').replace(/\s+/g, ' ').trim();
-    const zoek = () => {
-      const items = [...document.querySelectorAll('[role="menuitemcheckbox"], [role="menuitem"]')].filter(zichtbaar);
-      return items.find((i) => naamVan(i) === naam)
-        || items.find((i) => naamVan(i).toLowerCase() === naam.toLowerCase());
-    };
-    let item = await wachtOp(zoek, 2500);
-    if (!item) {   // niet bij de recente categorieën: zoekveld in het menu gebruiken (als dat er is)
-      const veld = eerste(document, '[role="menu"] input, [role="dialog"] input[type="text"]');
-      if (veld) { veld.focus(); zetWaarde(veld, naam); item = await wachtOp(zoek, 2000); }
+    this._bezig = true;
+    try {
+      this.verbergMenu();
+      knop.click();
+      /* aria-label is de categorienaam; textContent staat er twee keer in en title ontbreekt. */
+      const naamVan = (i) => (i.getAttribute('aria-label') || i.innerText || i.textContent || '').replace(/\s+/g, ' ').trim();
+      const zoek = () => {
+        const items = [...document.querySelectorAll('[role="menuitemcheckbox"], [role="menuitem"]')].filter(zichtbaar);
+        return items.find((i) => naamVan(i) === naam)
+          || items.find((i) => naamVan(i).toLowerCase() === naam.toLowerCase());
+      };
+      let item = await wachtOp(zoek, 2500);
+      if (!item) {   // niet bij de recente categorieën: zoekveld in het menu gebruiken (als dat er is)
+        const veld = eerste(document, '[role="menu"] input, [role="dialog"] input[type="text"]');
+        if (veld) { veld.focus(); zetWaarde(veld, naam); item = await wachtOp(zoek, 2000); }
+      }
+      if (!item) {
+        /* Een nagebootste Escape sluit dit menu niet; nog een klik op Categoriseren wel. */
+        if (zichtbaar(knop)) knop.click();
+        melding(`Categorie "${naam}" niet gevonden. Maak hem in Outlook aan met precies deze naam.`);
+        return;
+      }
+      const was = item.getAttribute('aria-checked') === 'true';
+      item.click();   /* Outlook sluit het menu zelf na een keuze */
+      await slaap(100);
+      melding(was ? `Categorie "${naam}" weggehaald` : `Categorie "${naam}" toegewezen`);
+    } finally {
+      await slaap(150);   // sluitanimatie niet laten flitsen
+      this.toonMenu();
+      this._bezig = false;
     }
-    if (!item) {
-      /* Een nagebootste Escape sluit dit menu niet; nog een klik op Categoriseren wel. */
-      if (zichtbaar(knop)) knop.click();
-      melding(`Categorie "${naam}" niet gevonden. Maak hem in Outlook aan met precies deze naam.`);
-      return;
-    }
-    const was = item.getAttribute('aria-checked') === 'true';
-    item.click();   /* Outlook sluit het menu zelf na een keuze */
-    await slaap(100);
-    melding(was ? `Categorie "${naam}" weggehaald` : `Categorie "${naam}" toegewezen`);
   },
   destroy() { this._stop?.(); Hulp.weg('labels'); },
 });

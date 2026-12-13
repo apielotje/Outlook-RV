@@ -7,7 +7,6 @@
 globalThis.GROEPEN = [
   { id: 'interface', naam: 'Interface' },
   { id: 'mail', naam: 'Geopende mail', uitleg: 'Knoppen naast Doorsturen in de leesweergave' },
-  { id: 'lijst', naam: 'Berichtenlijst' },
   { id: 'opstellen', naam: 'Opstellen' },
 ];
 
@@ -17,7 +16,6 @@ globalThis.MODULES = [
   { id: 'todo', groep: 'mail', naam: 'To-Do router', uitleg: 'Menu ✓ To-Do: stuurt de mail door naar todo+{bord}-{lijst}@… (jij controleert en verstuurt)', sleutel: 'todo' },
   { id: 'labels', groep: 'mail', naam: 'Snel labelen', uitleg: 'Knoppen per label; de categorieën leest hij automatisch uit Outlook', sleutel: 'labels' },
   { id: 'deeplink', groep: 'mail', naam: 'Deeplink kopiëren', uitleg: 'Knop 🔗 kopieert de directe link (alleen het mail-ID) naar de open mail', sleutel: 'deeplink' },
-  { id: 'filterbalk', groep: 'lijst', naam: 'Filterbalk', uitleg: 'Balk boven de berichtenlijst die met de zoekbalk van Outlook op category:"…" filtert', sleutel: 'filterbalk' },
   { id: 'templates', groep: 'opstellen', naam: 'Templates', uitleg: 'Keuzelijst boven het berichtveld; vult {naam}, {voornaam}, {achternaam}, {email} en {datum} in', sleutel: 'templates' },
 ];
 
@@ -28,7 +26,6 @@ globalThis.STANDAARD = {
   todo: true,
   labels: true,
   deeplink: true,
-  filterbalk: true,
   templates: true,
 };
 

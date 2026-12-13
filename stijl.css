@@ -43,7 +43,7 @@ html:not([data-owt-schoon-uit]) :is(
 .owt-sec { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 /* Vaste volgorde, ongeacht welke module eerst klaar is */
 .owt-sec-todo { order: 1; } .owt-sec-labels { order: 2; } .owt-sec-deeplink { order: 3; }
-.owt-sec-filterbalk { order: 1; } .owt-sec-focus { order: 2; } .owt-sec-instellingen { order: 3; margin-left: auto; }
+.owt-sec-focus { order: 1; } .owt-sec-instellingen { order: 2; margin-left: auto; }
 
 .owt-btn {
   all: unset;
