@@ -15,12 +15,19 @@
     categoriseren: ['Categorize', 'Categoriseren'],
     aan: ['To', 'Aan'],
     berichttekst: ['Message body', 'Berichttekst', 'Hoofdtekst van bericht'],
-    zoeken: ['Search', 'Zoeken'],
+    zoeken: [
+      'Search', 'Zoeken',
+      'Search for email, meetings, files and more', 'Search mail, meetings, files and more',
+      'Zoek naar e-mail, vergaderingen, bestanden en meer',
+    ],
     zoekenSluiten: ['Exit search', 'Zoeken afsluiten', 'Clear search', 'Zoekopdracht wissen'],
+    berichtacties: ['Message actions', 'Berichtacties'],
+    snelleActies: ['Quick actions', 'Snelle acties'],
   };
 
   /* Leesweergave; zo slaan we de knop Doorsturen in het lint over. */
   const LEESWEERGAVE = [
+    '[data-app-section="MailReadCompose"]',
     '[data-app-section="ConversationContainer"]',
     '[data-app-section="ReadingPane"]',
     '[aria-label="Reading Pane"]',
@@ -89,14 +96,23 @@
     return b;
   }
 
-  /* Balk per geopende mail, direct na de groep met de knop Doorsturen. Geeft [{ balk, doorsturen }]. */
+  /* Balk per geopende mail, direct na de berichtacties bovenaan (niet na "Snelle acties" onderaan).
+   * Geeft [{ balk, doorsturen }]. */
   function mailbalken() {
     const uit = [];
-    const knoppen = [...document.querySelectorAll(aria('button', L.doorsturen))]
+    const ankers = new Set();
+    const kandidaten = [...document.querySelectorAll(aria('button', L.doorsturen))]
       .filter((b) => zichtbaar(b) && !b.closest('[role="menu"]') && b.closest(LEESWEERGAVE));
-    for (const fwd of knoppen) {
+    /* Onderaan staat nog een Doorsturen als menu-item in "Snelle acties"; die slaan we over.
+     * Bij voorkeur de berichtacties bovenaan het bericht. */
+    const snel = aria('[role="toolbar"]', L.snelleActies);
+    const acties = aria('[role="toolbar"]', L.berichtacties);
+    const boven = kandidaten.filter((b) => b.getAttribute('role') !== 'menuitem' && !b.closest(snel));
+    const inActies = boven.filter((b) => b.closest(acties));
+    for (const fwd of (inActies.length ? inActies : boven.length ? boven : kandidaten)) {
       const anker = fwd.closest('[role="toolbar"]') || fwd.parentElement;
-      if (!anker?.parentElement) continue;
+      if (!anker?.parentElement || ankers.has(anker)) continue;
+      ankers.add(anker);
       let balk = anker.nextElementSibling;
       if (!balk?.classList.contains('owt-mailbalk')) {
         balk = el('div', { class: 'owt-bar owt-mailbalk', role: 'group', 'aria-label': 'Outlook RV' });
@@ -107,14 +123,13 @@
     return uit;
   }
 
-  /* Balk boven de berichtenlijst (of null als die lijst er niet is). */
+  /* Balk bovenaan de berichtenlijst, als eerste kind van [data-app-section="MessageList"]. */
   function lijstbalk() {
-    const bestaand = document.getElementById('owt-lijstbalk');
-    if (bestaand && zichtbaar(bestaand.nextElementSibling)) return bestaand;
     const lijst = eerste(document, '[data-app-section="MessageList"]');
-    if (!lijst?.parentElement) return null;
-    const balk = bestaand || el('div', { id: 'owt-lijstbalk', role: 'toolbar', 'aria-label': 'Outlook RV' });
-    lijst.parentElement.insertBefore(balk, lijst);
+    if (!lijst) return null;
+    let balk = document.getElementById('owt-lijstbalk');
+    if (!balk) balk = el('div', { id: 'owt-lijstbalk', role: 'toolbar', 'aria-label': 'Outlook RV' });
+    if (lijst.firstElementChild !== balk) lijst.insertBefore(balk, lijst.firstChild);
     return balk;
   }
 

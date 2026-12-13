@@ -17,14 +17,16 @@ Ext.register({
     }
   },
   async categorie(naam) {
-    const { L, aria, eerste, zichtbaar, wachtOp, zetWaarde, toets, slaap, melding } = Hulp;
+    const { L, aria, eerste, zichtbaar, wachtOp, zetWaarde, slaap, melding } = Hulp;
     const knop = eerste(document, aria('button', L.categoriseren));
     if (!knop) { melding('Knop "Categoriseren" niet zichtbaar. Zet hem in het lint (tab Start).'); return; }
     knop.click();
+    /* aria-label is de categorienaam; textContent staat er twee keer in en title ontbreekt. */
+    const naamVan = (i) => (i.getAttribute('aria-label') || i.innerText || i.textContent || '').replace(/\s+/g, ' ').trim();
     const zoek = () => {
       const items = [...document.querySelectorAll('[role="menuitemcheckbox"], [role="menuitem"]')].filter(zichtbaar);
-      return items.find((i) => (i.getAttribute('title') || i.textContent || '').trim() === naam)
-        || items.find((i) => (i.textContent || '').trim().toLowerCase() === naam.toLowerCase());
+      return items.find((i) => naamVan(i) === naam)
+        || items.find((i) => naamVan(i).toLowerCase() === naam.toLowerCase());
     };
     let item = await wachtOp(zoek, 2500);
     if (!item) {   // niet bij de recente categorieën: zoekveld in het menu gebruiken (als dat er is)
@@ -32,14 +34,14 @@ Ext.register({
       if (veld) { veld.focus(); zetWaarde(veld, naam); item = await wachtOp(zoek, 2000); }
     }
     if (!item) {
-      toets(document.activeElement || document.body, 'Escape');
+      /* Een nagebootste Escape sluit dit menu niet; nog een klik op Categoriseren wel. */
+      if (zichtbaar(knop)) knop.click();
       melding(`Categorie "${naam}" niet gevonden. Maak hem in Outlook aan met precies deze naam.`);
       return;
     }
     const was = item.getAttribute('aria-checked') === 'true';
-    item.click();
+    item.click();   /* Outlook sluit het menu zelf na een keuze */
     await slaap(100);
-    if (zichtbaar(item)) toets(document.activeElement || document.body, 'Escape');
     melding(was ? `Categorie "${naam}" weggehaald` : `Categorie "${naam}" toegewezen`);
   },
   destroy() { this._stop?.(); Hulp.weg('labels'); },

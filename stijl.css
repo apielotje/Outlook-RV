@@ -31,9 +31,14 @@ html:not([data-owt-schoon-uit]) :is(
 .owt-bar:empty, #owt-lijstbalk:empty { display: none; }
 #owt-lijstbalk {
   display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
   margin: 0;
   padding: 4px 8px;
-  border-bottom: 1px solid rgba(128, 128, 128, .2);
+  border-bottom: 1px solid var(--colorNeutralStroke1, rgba(128, 128, 128, .2));
+  background: var(--colorNeutralBackground1, transparent);
+  color: var(--colorNeutralForeground1, inherit);
 }
 .owt-sec { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 /* Vaste volgorde, ongeacht welke module eerst klaar is */
@@ -65,8 +70,8 @@ html:not([data-owt-schoon-uit]) :is(
   position: absolute; top: 100%; left: 0; z-index: 100000;
   min-width: 220px; max-height: 360px; overflow: auto;
   margin-top: 4px; padding: 4px 0; border-radius: 6px;
-  background: Canvas; color: CanvasText;
-  border: 1px solid rgba(128, 128, 128, .3); box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  border: 1px solid var(--colorNeutralStroke1, rgba(128, 128, 128, .3)); box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  background: var(--colorNeutralBackground1, Canvas); color: var(--colorNeutralForeground1, CanvasText);
   font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
 }
 .owt-menu[hidden] { display: none; }

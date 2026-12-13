@@ -17,7 +17,7 @@ bestand bijwerken, niet gokken.
 | Copilot-knop in het lint | `[data-app-section="CopilotDabRibbon"]`, `#copilot-dab-main-button` | rechts in het lint |
 | Upsell-balk | `[data-app-section="UpsellBannerSection"]` | onder het lint, hoogte 0 (leeg) |
 | Mappen | `[data-app-section="NavigationPane"]`, `[role=region][aria-label="Navigatiedeelvenster"]`, boom `[role=tree]` | 50,185 246x671 |
-| **Outlook RV lijstbalk** | `#owt-lijstbalk` | 300,185 **110x671** (zie Afwijkingen 1) |
+| **Outlook RV lijstbalk** | `#owt-lijstbalk` | sinds 0.2.1 bovenaan ín `MessageList` (volle breedte) |
 | Berichtenlijst | `[data-app-section="MessageList"]`, `#MailList`, `[role=listbox]` (aria-label begint met "Berichtenlijst") | 410,185 381x671 |
 | Leesvenster / opstellen | `[data-app-section="MailReadCompose"]` = `[role=main][aria-label="Leesvenster"]`, `#ReadingPaneContainerId` | 792,185 1128x671 |
 | Meldingen | `[data-app-section="NotificationPane"]` | rechtsboven, 12x12 |
@@ -117,7 +117,12 @@ meekleuren met licht/donker, bv. `background: var(--colorNeutralBackground1, Can
 Kandidaten om te verbergen die er wel zijn: `[data-app-section="CopilotDabRibbon"]`, `[data-app-section="UpsellBannerSection"]`,
 lintknoppen "Viva Insights", "Delen met Teams", app-balkknoppen "Copilot Chat", "Org Explorer", "Nieuwsbrieven".
 
-## Afwijkingen: wat de extensie nu fout doet in de echte Outlook
+## Afwijkingen (in 0.2.0; opgelost in 0.2.1)
+
+> Opgelost in 0.2.1: punten 1 t/m 6 hieronder (lijstbalk in MessageList, mailbalk na Berichtacties, labels via
+> `aria-label`, menu sluiten via de Categoriseren-knop, zoeklabel/`MailReadCompose`, testmock gelijk aan deze pagina).
+> De punten blijven staan als beschrijving van wat er in 0.2.0 misging.
+
 1. **Lijstbalk staat als kolom naast de lijst.** `lijstbalk()` zet `#owt-lijstbalk` vóór
    `[data-app-section="MessageList"]`, maar die ouder is een flex-rij. Gevolg: een kolom van 110x671 links van de lijst
    in plaats van een balk erboven. Oplossing: de balk ín MessageList bovenaan zetten, of de ouder/balk zo stylen dat hij

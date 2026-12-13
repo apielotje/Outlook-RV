@@ -6,30 +6,49 @@ const crypto = require('crypto');
 
 const ext = path.resolve(__dirname, '..');
 
-// Nep-Outlook: navigatie, zoekbalk, lint met Categoriseren, berichtenlijst, leesweergave met Doorsturen.
-// Doorsturen opent een opstelvenster met Aan (contenteditable) en Berichttekst. Categoriseren opent een menu.
+// Nep-Outlook, zoals gemeten in docs/outlook-pagina.md: lint, berichtenlijst met balk bovenaan, leesvenster met
+// Berichtacties boven en Snelle acties onder, categoriseren met aria-label (tekst dubbel, geen title).
 const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   <div id="LeftRail">rail</div>
   <div data-app-section="NavigationPane">navigatie</div>
-  <div role="toolbar" aria-label="Lint"><button aria-label="Forward">Forward</button><button aria-label="Categoriseren">Categoriseren</button>
-    <button aria-label="Premium">Premium</button></div>
-  <input aria-label="Zoeken" id="topSearchInput">
-  <div><div data-app-section="MessageList">berichten</div></div>
-  <div data-app-section="ConversationContainer"><div role="toolbar"><button aria-label="Doorsturen">Doorsturen</button></div></div>
-  <div id="opstellen"></div>
+  <div data-app-section="Ribbon" role="region" aria-label="Lint"><div role="toolbar" aria-label="Lint">
+    <button aria-label="Forward">Forward</button>
+    <button aria-label="Categoriseren">Categoriseren</button>
+    <button aria-label="Premium">Premium</button>
+  </div></div>
+  <div id="OwaTitleBar"><input role="combobox" aria-label="Zoek naar e-mail, vergaderingen, bestanden en meer" id="topSearchInput"></div>
+  <div id="lijstgebied">
+    <div data-app-section="MessageList"><div role="listbox" aria-label="Berichtenlijst">berichten</div></div>
+    <div id="ReadingPaneContainerId"><div role="main" aria-label="Leesvenster">
+      <div data-app-section="ItemContainer">
+        <div role="toolbar" aria-label="Berichtacties"><button aria-label="Beantwoorden">Beantwoorden</button><button aria-label="Doorsturen">Doorsturen</button></div>
+        <div role="document" aria-label="Berichttekst"><p>tekst</p></div>
+        <div role="toolbar" aria-label="Snelle acties"><button role="menuitem" aria-label="Doorsturen">Doorsturen</button></div>
+      </div>
+      <div id="opstellen"></div>
+    </div></div>
+  </div>
+  <div id="fluent-default-layer-host"></div>
   <script>
     window.gezocht = [];
+    window.geklikt = [];
     document.getElementById('topSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') gezocht.push(e.target.value); });
-    document.querySelector('[data-app-section="ConversationContainer"] [aria-label="Doorsturen"]').onclick = () => {
-      document.getElementById('opstellen').innerHTML = '<div role="main"><div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
-        + '<div aria-label="Aan" contenteditable="true"></div></div><div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div></div>';
+    document.querySelector('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]').onclick = () => {
+      document.getElementById('opstellen').innerHTML = '<div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
+        + '<div aria-label="Aan" contenteditable="true"></div></div>'
+        + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div>';
     };
-    document.querySelector('[aria-label="Categoriseren"]').onclick = () => {
-      const m = document.createElement('div'); m.setAttribute('role', 'menu');
-      m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" title="SOB">SOB</div><div role="menuitemcheckbox" aria-checked="true" title="LD">LD</div>';
-      m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => { i.onclick = () => { i.dataset.geklikt = 'ja'; }; });
-      document.body.append(m);
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.remove(); }, { once: true });
+    document.querySelector('[role="toolbar"][aria-label="Lint"] [aria-label="Categoriseren"]').onclick = () => {
+      const host = document.getElementById('fluent-default-layer-host');
+      host.innerHTML = '';
+      const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Categoriseren');
+      m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" aria-label="SOB"><span>SOB</span><span>SOB</span></div>'
+        + '<div role="menuitemcheckbox" aria-checked="true" aria-label="LD"><span>LD</span><span>LD</span></div>'
+        + '<input aria-label="Categorie zoeken" type="text">';
+      m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => {
+        i.onclick = (e) => { e.stopPropagation(); geklikt.push(i.getAttribute('aria-label')); host.innerHTML = ''; };
+      });
+      host.append(m);
     };
   </script></body></html>`;
 
@@ -97,6 +116,16 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
 
   check(!(await page.locator('[aria-label="Premium"]').isVisible()), 'opschonen: Premium verborgen');
   check(await page.locator('.owt-mailbalk').count() === 1, 'één balk bij de geopende mail (niet bij Doorsturen in het lint)');
+  check(await page.evaluate(() => {
+    const balk = document.querySelector('.owt-mailbalk');
+    const acties = document.querySelector('[role="toolbar"][aria-label="Berichtacties"]');
+    return !!balk && !!acties && acties.nextElementSibling === balk;
+  }), 'mailbalk staat na Berichtacties bovenaan, niet bij Snelle acties');
+  check(await page.evaluate(() => {
+    const balk = document.getElementById('owt-lijstbalk');
+    return !!balk && balk.parentElement?.getAttribute('data-app-section') === 'MessageList'
+      && balk.parentElement.firstElementChild === balk;
+  }), 'lijstbalk staat bovenaan ín de berichtenlijst (geen kolom ernaast)');
   check(await page.locator('#owt-lijstbalk .owt-sec-filterbalk').count() === 1, 'filterbalk boven de berichtenlijst');
   check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
 
@@ -115,14 +144,14 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.locator('.owt-templatebalk select').waitFor({ timeout: 3000 }).catch(() => {});
   check(await page.locator('.owt-templatebalk').count() === 1, 'templatekeuze boven het berichtveld');
   await page.selectOption('.owt-templatebalk select', '0');
-  const body = await page.locator('[aria-label="Berichttekst"]').innerHTML();
+  const body = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
 
   // Labelen via native Categoriseren
   await page.click('.owt-sec-labels .owt-btn:has-text("SOB")');
   await page.waitForTimeout(400);
-  check(await page.evaluate(() => document.querySelector('[title="SOB"]')?.dataset.geklikt === 'ja' || !!document.querySelector('#owt-toast')?.textContent.includes('SOB')),
-    'label: native categorie SOB aangeklikt');
+  check(await page.evaluate(() => geklikt.includes('SOB')),
+    'label: native categorie SOB aangeklikt via aria-label (tekst staat dubbel)');
   check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
 
   // Filteren via de zoekbalk
