@@ -192,3 +192,13 @@ Goed bevonden: Aan (`contenteditable` in `role=group`), Berichttekst in opstelle
   verschijnt hier dus nooit.
 - Een leeg nieuw bericht wordt direct als concept opgeslagen; testen = daarna weggooien (prullenbak in het
   opstelvenster, dan OK).
+
+## Lint: tabs en knoppen (gemeten 2026-12-13, donker thema)
+- Tab (`#tablist [role=tab]`): button 27px hoog, padding 6px, marge 2px, hoeken 4px; twee spans: zichtbare tekst
+  (14px/400, `--colorNeutralForeground2` #d6d6d6) en een onzichtbare vette kopie die de breedte vasthoudt. Actief:
+  tekst wit 600 en `::after` 2px hoog, 6px van de zijkanten, rond, `--colorCompoundBrandStroke` (#479ef5).
+- Lintknop: 32px hoog, padding 5px, hoeken 4px, rand 1px doorzichtig, 14px/400, wit; hoofdknop (Nieuwe e-mail)
+  achtergrond `--colorBrandBackground` (#115ea3). Lint-paneel 40px hoog.
+- Thema-variabelen op body: `--colorSubtleBackgroundHover` #383838, `--colorSubtleBackgroundPressed` #2e2e2e,
+  `--colorBrandBackgroundHover` #0f6cbd, `--borderRadiusMedium` 4px, `--fontFamilyBase` Segoe UI.
+- In RV-modus schuift `#owt-rv-balk` 3px over de tabrij; een streepje op bottom 0 valt daardoor weg.

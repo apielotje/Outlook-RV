@@ -183,6 +183,27 @@
     return balk;
   }
 
+  /* Lijnicoontjes voor de RV-balk: 20 px zoals Outlooks eigen lintknoppen, kleur via currentColor. */
+  const ICOON = {
+    nieuw: ['M9 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-4', 'M14.6 3.1l2.3 2.3-6.9 6.9-3 .7.7-3z'],
+    focus: ['M3.5 4.5h13v11h-13z', 'M8 4.5v11', 'M13.5 8l-2 2 2 2'],
+    instellingen: ['M10 7.25a2.75 2.75 0 1 1 0 5.5 2.75 2.75 0 1 1 0-5.5z', 'M10 2.5v2.1', 'M10 15.4v2.1', 'M2.5 10h2.1', 'M15.4 10h2.1',
+      'M4.7 4.7l1.5 1.5', 'M13.8 13.8l1.5 1.5', 'M4.7 15.3l1.5-1.5', 'M13.8 6.2l1.5-1.5'],
+    template: ['M5 2.5h6.9L15.5 6.1v11.4H5z', 'M11.9 2.5v3.6h3.6', 'M7.8 10h4.9', 'M7.8 13h4.9', 'M7.8 7h1.8'],
+  };
+  function icoon(naam) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 20 20', width: '20', height: '20', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '1.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'owt-icoon' })) svg.setAttribute(k, v);
+    for (const d of ICOON[naam] || []) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.append(p);
+    }
+    return svg;
+  }
+
   /* Eigen sectie in een balk; maakt hem als hij er nog niet is. vul(sectie) vult een nieuwe sectie. */
   function sectie(balk, id, vul) {
     let s = balk.querySelector(`:scope > .owt-sec-${id}`);
@@ -196,5 +217,5 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg, icoon };
 })();

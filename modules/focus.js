@@ -48,8 +48,9 @@ Ext.register({
     const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'focus', (s) => {
-      const b = Hulp.knop('◧ Focus', 'Mappen smaller en alleen iconen (Alt+Shift+F)', () => this.wissel());
+      const b = Hulp.knop('Focus', 'Mappen smaller en alleen iconen (Alt+Shift+F)', () => this.wissel());
       b.setAttribute('aria-pressed', String(Ext.root.hasAttribute('data-owt-focus')));
+      b.prepend(Hulp.icoon('focus'));
       s.append(b);
     });
   },

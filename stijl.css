@@ -43,27 +43,32 @@ html:not([data-owt-schoon-uit]) :is(
   box-sizing: border-box;
   margin: 0;
   padding: 4px 8px;
-  background: var(--colorNeutralBackground1, transparent);
+  background: transparent;   /* achtergrond van Outlooks lint eronder, zoals bij de native knoppen */
   color: var(--colorNeutralForeground1, inherit);
 }
 html[data-owt-rv] #owt-rv-balk { display: flex; }
 
-/* Eigen lint-tab RV */
+/* Eigen lint-tab RV, zoals Outlooks eigen tabs (gemeten 2026-12-13): 27 px hoog, padding 6px, 14px; tekst
+ * colorNeutralForeground2 (#d6d6d6), actief wit en 600 met een streepje van 2px onderaan (colorCompoundBrandStroke,
+ * #479ef5, 6px van de zijkanten, helemaal rond). ::before houdt de breedte van de vette tekst vast, net als Outlook.
+ * Het streepje staat 3px hoger: de RV-balk eronder schuift 3px over de tabrij en dekte het anders af (gemeten). */
 .owt-rv-tab {
-  all: unset; box-sizing: border-box;
-  display: inline-flex; align-items: center; height: 36px; padding: 0 10px;
-  cursor: pointer; border-radius: 4px 4px 0 0;
-  font: 400 14px var(--fontFamilyBase, "Segoe UI", sans-serif);
+  all: unset; box-sizing: border-box; position: relative;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 27px; padding: 6px; margin: 2px;
+  cursor: pointer; border-radius: var(--borderRadiusMedium, 4px);
+  font: 400 14px/20px var(--fontFamilyBase, "Segoe UI", sans-serif);
   color: var(--colorNeutralForeground2, inherit);
   white-space: nowrap;
 }
-.owt-rv-tab:hover { background: rgba(128, 128, 128, .12); color: var(--colorNeutralForeground1, inherit); }
-.owt-rv-tab[aria-selected="true"] {
-  font-weight: 600;
-  color: var(--colorNeutralForeground1, inherit);
-  box-shadow: inset 0 -2px 0 var(--colorBrandForeground1, #2B88D8);
+.owt-rv-tab::before { content: "RV"; font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
+.owt-rv-tab:hover { color: var(--colorNeutralForeground2Hover, inherit); }
+.owt-rv-tab[aria-selected="true"] { font-weight: 600; color: var(--colorNeutralForeground1, inherit); }
+.owt-rv-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px;
+  border-radius: 10000px; background: var(--colorCompoundBrandStroke, #479ef5);
 }
-.owt-rv-tab:focus-visible { outline: 2px solid var(--colorBrandBackground, #2b7cd3); outline-offset: 1px; }
+.owt-rv-tab:focus-visible { outline: 2px solid var(--colorStrokeFocus2, #fff); outline-offset: -2px; }
 
 /* Op de RV-tab geen enkele native tab als actief laten lijken. */
 html[data-owt-rv] #tablist [role="tab"]:not(#owt-rv-tab) {
@@ -72,6 +77,10 @@ html[data-owt-rv] #tablist [role="tab"]:not(#owt-rv-tab) {
   box-shadow: none !important;
   border-color: transparent !important;
   font-weight: 400 !important;
+}
+/* De zichtbare tekst-span van de native tab behoudt anders zijn vette, witte "geselecteerd"-opmaak. */
+html[data-owt-rv] #tablist [role="tab"]:not(#owt-rv-tab) > span:first-child {
+  font-weight: 400 !important; color: var(--colorNeutralForeground2, inherit) !important;
 }
 html[data-owt-rv] #tablist [role="tab"]:not(#owt-rv-tab)::before,
 html[data-owt-rv] #tablist [role="tab"]:not(#owt-rv-tab)::after { display: none !important; }
@@ -130,6 +139,28 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
 
 .owt-icoon-knop { padding: 0 4px; }
 .owt-icoon-knop img { width: 16px; height: 16px; display: block; }
+
+/* Knoppen in de RV-balk zoals Outlooks lintknoppen (gemeten 2026-12-13): 32 px hoog, padding 5px, 14px/400, rand
+ * 1px doorzichtig, hoeken 4px; hover/ingedrukt met colorSubtleBackgroundHover/Pressed; icoon 20 px. */
+#owt-rv-balk { gap: 2px; padding: 4px 8px; align-items: center; }
+#owt-rv-balk .owt-btn {
+  height: 32px; padding: 5px 8px 5px 5px; gap: 6px;
+  border: 1px solid transparent; border-radius: var(--borderRadiusMedium, 4px);
+  font: 400 14px/20px var(--fontFamilyBase, "Segoe UI", sans-serif);
+  color: var(--colorNeutralForeground1, inherit); background: transparent;
+}
+#owt-rv-balk .owt-btn:hover { background: var(--colorSubtleBackgroundHover, rgba(128, 128, 128, .15)); }
+#owt-rv-balk .owt-btn:active { background: var(--colorSubtleBackgroundPressed, rgba(128, 128, 128, .25)); }
+#owt-rv-balk .owt-btn[aria-pressed="true"] { background: var(--colorSubtleBackgroundSelected, rgba(128, 128, 128, .2)); border-color: transparent; }
+#owt-rv-balk .owt-btn[aria-pressed="true"] .owt-icoon { color: var(--colorCompoundBrandForeground1, #479ef5); }
+#owt-rv-balk .owt-btn:focus-visible { outline: 2px solid var(--colorStrokeFocus2, #fff); outline-offset: -2px; }
+#owt-rv-balk .owt-icoon-knop { width: 32px; padding: 5px; justify-content: center; }
+#owt-rv-balk .owt-icoon-knop img { width: 20px; height: 20px; }
+#owt-rv-balk .owt-icoon { flex: 0 0 auto; display: block; }
+#owt-rv-balk .owt-nieuw { padding: 5px 12px 5px 8px; font-weight: 600; }
+#owt-rv-balk .owt-nieuw:hover { background: var(--colorBrandBackgroundHover, #0f6cbd) !important; }
+#owt-rv-balk .owt-nieuw:active { background: var(--colorBrandBackgroundPressed, #0c3b5e) !important; }
+
 
 /* To-Do beheer-menu (naast ⚙) */
 .owt-beheer { min-width: 300px; }

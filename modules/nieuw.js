@@ -10,13 +10,14 @@ Ext.register({
     const balk = Hulp.rvbalk();
     if (!balk) return;
     Hulp.sectie(balk, 'nieuw', (s) => {
-      const b = Hulp.knop('✎ Nieuw', 'Nieuwe mail', () => {
+      const b = Hulp.knop('Nieuw', 'Nieuwe mail', () => {
         const knop = Hulp.eerste(document, 'button[aria-label="Nieuw"], button[aria-label="New"],'
           + ' button[aria-label="Nieuwe e-mail"], button[aria-label="New mail"]');
         if (knop) knop.click();
         else Hulp.melding('Nieuw-mailknop niet gevonden.');
       });
       b.classList.add('owt-nieuw');
+      b.prepend(Hulp.icoon('nieuw'));
       s.append(b);
     });
   },

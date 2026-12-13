@@ -407,6 +407,17 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   const body3 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerText();
   check(body3.includes('voor|Hoi Jan de Vries,na'), `rechtermuisknop: template geplakt op de cursor (${body3.slice(0, 40)}…)`);
 
+  // RV-tab en RV-balk in Outlooks eigen opmaak (gemeten): tab 27px met streepje onder, knoppen 32px met SVG-icoon
+  check(await page.evaluate(() => {
+    const tab = document.getElementById('owt-rv-tab');
+    const na = getComputedStyle(tab, '::after');
+    const knoppen = [...document.querySelectorAll('#owt-rv-balk .owt-btn')];
+    const tekst = knoppen.map((b) => b.textContent).join('');
+    return tab.getBoundingClientRect().height === 27 && na.height === '2px' && na.content !== 'none'
+      && knoppen.length >= 4 && knoppen.every((b) => b.getBoundingClientRect().height === 32 && b.querySelector('svg, img'))
+      && !/[✎◧⚙]/.test(tekst) && getComputedStyle(knoppen.find((b) => b.classList.contains('owt-icoon-knop') && b.querySelector('svg'))).width === '32px';
+  }), `RV-tab 27px met streepje, balkknoppen 32px met icoon, zonder tekentjes (${await page.evaluate(() => [...document.querySelectorAll('#owt-rv-balk .owt-btn')].map((b) => Math.round(b.getBoundingClientRect().height) + (b.querySelector('svg, img') ? 'i' : '-') + b.closest('.owt-sec').className.replace('owt-sec owt-sec-', ':')).join(','))})`);
+
   // Outlooks eigen rechtsklikmenu: "Template plakken" erin, lijst ernaast, plakken op de plek van de rechtsklik
   await page.evaluate(() => { document.querySelector('#opstellen [aria-label="Berichttekst"]').innerHTML = '<p>aaaa bbbb</p>'; });
   const p = page.locator('#opstellen [aria-label="Berichttekst"] p');

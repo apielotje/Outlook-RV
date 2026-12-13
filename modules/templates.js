@@ -145,7 +145,7 @@ Ext.register({
     Hulp.sectie(balk, 'templates', (s) => {
       const knop = Hulp.el('button', { class: 'owt-btn owt-templates-knop', type: 'button',
         title: 'Templates kiezen en beheren', 'aria-label': 'Templates' });
-      knop.append(this.icoon(), Hulp.el('span', { text: 'Templates' }));
+      knop.append(Hulp.icoon('template'), Hulp.el('span', { text: 'Templates' }));
       knop.addEventListener('click', () => this.modal(Ext));
       s.append(knop);
     });
