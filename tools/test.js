@@ -1,0 +1,221 @@
+// Test: laadt de extensie in headless Chromium tegen een nagebootste Outlook Web en GitHub (geen echt netwerk, geen echte mail).
+// Gebruik: node tools/test.js   (vereist Playwright met Chromium: npm i -D playwright && npx playwright install chromium)
+const { chromium } = require('playwright');
+const path = require('path');
+const crypto = require('crypto');
+
+const ext = path.resolve(__dirname, '..');
+
+// Nep-Outlook: navigatie, zoekbalk, lint met Categoriseren, berichtenlijst, leesweergave met Doorsturen.
+// Doorsturen opent een opstelvenster met Aan (contenteditable) en Berichttekst. Categoriseren opent een menu.
+const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
+  <div id="LeftRail">rail</div>
+  <div data-app-section="NavigationPane">navigatie</div>
+  <div role="toolbar" aria-label="Lint"><button aria-label="Forward">Forward</button><button aria-label="Categoriseren">Categoriseren</button>
+    <button aria-label="Premium">Premium</button></div>
+  <input aria-label="Zoeken" id="topSearchInput">
+  <div><div data-app-section="MessageList">berichten</div></div>
+  <div data-app-section="ConversationContainer"><div role="toolbar"><button aria-label="Doorsturen">Doorsturen</button></div></div>
+  <div id="opstellen"></div>
+  <script>
+    window.gezocht = [];
+    document.getElementById('topSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') gezocht.push(e.target.value); });
+    document.querySelector('[data-app-section="ConversationContainer"] [aria-label="Doorsturen"]').onclick = () => {
+      document.getElementById('opstellen').innerHTML = '<div role="main"><div role="group"><span title="Vries, Jan de" role="button">Vries, Jan de</span>'
+        + '<div aria-label="Aan" contenteditable="true"></div></div><div aria-label="Berichttekst" role="textbox" contenteditable="true"><p>citaat</p></div></div>';
+    };
+    document.querySelector('[aria-label="Categoriseren"]').onclick = () => {
+      const m = document.createElement('div'); m.setAttribute('role', 'menu');
+      m.innerHTML = '<div role="menuitemcheckbox" aria-checked="false" title="SOB">SOB</div><div role="menuitemcheckbox" aria-checked="true" title="LD">LD</div>';
+      m.querySelectorAll('[role=menuitemcheckbox]').forEach((i) => { i.onclick = () => { i.dataset.geklikt = 'ja'; }; });
+      document.body.append(m);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.remove(); }, { once: true });
+    };
+  </script></body></html>`;
+
+(async () => {
+  const ctx = await chromium.launchPersistentContext('', {
+    headless: true, channel: 'chromium',   // extensies laden alleen in de nieuwe headless-modus
+    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+  });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://outlook.cloud.microsoft' });
+  await ctx.route('https://outlook.cloud.microsoft/**', (r) => r.fulfill({ contentType: 'text/html', body: OUTLOOK }));
+
+  // Nagebootste GitHub (openbare repo): main heeft versie 9.9.9.
+  const gitHash = (t) => crypto.createHash('sha1').update(`blob ${Buffer.byteLength(t)}\0${t}`).digest('hex');
+  const MAIN = { 'manifest.json': JSON.stringify({ name: 'Outlook RV', version: '9.9.9' }), 'modules/nieuw.js': '// nieuw', 'README.md': 'zelfde' };
+  const ghVragen = [];
+  const tekst = (r, t) => r.fulfill({ contentType: 'text/plain', body: t });
+  await ctx.route('https://raw.githubusercontent.com/**', (r) => {
+    const m = new URL(r.request().url()).pathname.match(/^\/apielotje\/Outlook-RV\/([^/]+)\/(.+)$/);
+    ghVragen.push(`raw ${m?.[1]} ${m?.[2]}`);
+    const t = m && MAIN[decodeURIComponent(m[2])];
+    return t == null ? r.fulfill({ status: 404, body: '404' }) : tekst(r, t);
+  });
+  await ctx.route('https://api.github.com/**', (r) => {
+    const pad = new URL(r.request().url()).pathname.replace('/repos/apielotje/Outlook-RV', '');
+    ghVragen.push(`api ${pad}`);
+    if (pad === '/commits/main') return tekst(r, 'sha-main');
+    if (pad === '/git/trees/sha-main') return r.fulfill({ contentType: 'application/json',
+      body: JSON.stringify({ truncated: false, tree: Object.entries(MAIN).map(([p, t]) => ({ path: p, type: 'blob', sha: gitHash(t) })) }) });
+    return r.fulfill({ status: 404, body: '{}' });
+  });
+
+  let fouten = 0;
+  const check = (ok, t) => { console.log(`${ok ? 'OK  ' : 'FOUT'} ${t}`); if (!ok) fouten++; };
+  const wacht = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------- Welkomstpagina direct na installeren ----------
+  const zoekWelkom = () => ctx.pages().find((p) => p.url().endsWith('/welkom.html'));
+  for (let i = 0; i < 50 && !zoekWelkom(); i++) await wacht(100);
+  const welkom = zoekWelkom();
+  check(!!welkom, 'welkomstpagina opent vanzelf na installeren');
+  if (welkom) {
+    welkom.on('pageerror', (e) => check(false, `scriptfout op de welkomstpagina: ${e.message}`));
+    await welkom.waitForLoadState();
+    check(await welkom.locator('#kies').isVisible(), 'welkomstpagina toont de knop Map kiezen');
+    await welkom.evaluate(async () => {
+      const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Outlook-RV-main', { create: true });
+      const w = await (await d.getFileHandle('manifest.json', { create: true })).createWritable();
+      await w.write(JSON.stringify({ name: 'Outlook RV', version: '0.2.0' })); await w.close();
+      await Welkom.gekozen(d);
+    });
+    check(await welkom.evaluate(() => document.body.classList.contains('klaar')), 'welkomstpagina: map gekozen');
+    await welkom.close();
+  }
+
+  let [sw] = ctx.serviceWorkers();
+  if (!sw) sw = await ctx.waitForEvent('serviceworker');
+  const id = new URL(sw.url()).host;
+  await sw.evaluate(() => chrome.storage.local.set({ gegevens: { todo: { prefix: 'todo', domein: 'voorbeeld.nl', borden: [{ id: 18, naam: 'Werk', lijsten: [{ id: 62, naam: 'Backlog' }] }] } } }));
+
+  // ---------- Outlook ----------
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => check(false, `scriptfout in de pagina: ${e.message}`));
+  await page.goto('https://outlook.cloud.microsoft/mail/inbox/id/AAMk%3D');
+  await page.locator('.owt-sec-todo').waitFor({ timeout: 5000 }).catch(() => {});
+
+  check(!(await page.locator('[aria-label="Premium"]').isVisible()), 'opschonen: Premium verborgen');
+  check(await page.locator('.owt-mailbalk').count() === 1, 'één balk bij de geopende mail (niet bij Doorsturen in het lint)');
+  check(await page.locator('#owt-lijstbalk .owt-sec-filterbalk').count() === 1, 'filterbalk boven de berichtenlijst');
+  check(await page.locator('#owt-lijstbalk .owt-sec-instellingen').count() === 1, 'knop ⚙ in de lijstbalk');
+
+  // Geen dubbele balken na wijzigingen in de pagina
+  await page.evaluate(() => document.body.append(document.createElement('div')));
+  await page.waitForTimeout(400);
+  check(await page.locator('.owt-mailbalk').count() === 1 && await page.locator('.owt-sec-todo').count() === 1, 'geen duplicaten na een DOM-wijziging');
+
+  // To-Do router
+  await page.click('.owt-sec-todo .owt-btn');
+  await page.click('.owt-menu-item:has-text("Backlog")');
+  await page.waitForFunction(() => document.querySelector('[aria-label="Aan"]')?.textContent.includes('@'), null, { timeout: 5000 }).catch(() => {});
+  check((await page.locator('[aria-label="Aan"]').textContent()) === 'todo+18-62@voorbeeld.nl;', 'To-Do: doorsturen met todo+18-62@… in Aan');
+
+  // Templates
+  await page.locator('.owt-templatebalk select').waitFor({ timeout: 3000 }).catch(() => {});
+  check(await page.locator('.owt-templatebalk').count() === 1, 'templatekeuze boven het berichtveld');
+  await page.selectOption('.owt-templatebalk select', '0');
+  const body = await page.locator('[aria-label="Berichttekst"]').innerHTML();
+  check(body.startsWith('Beste Jan,') && body.includes('<p>citaat</p>'), `template ingevuld met voornaam, citaat blijft (${body.slice(0, 30)}…)`);
+
+  // Labelen via native Categoriseren
+  await page.click('.owt-sec-labels .owt-btn:has-text("SOB")');
+  await page.waitForTimeout(400);
+  check(await page.evaluate(() => document.querySelector('[title="SOB"]')?.dataset.geklikt === 'ja' || !!document.querySelector('#owt-toast')?.textContent.includes('SOB')),
+    'label: native categorie SOB aangeklikt');
+  check((await page.locator('#owt-toast').textContent()).includes('toegewezen'), 'label: melding toegewezen');
+
+  // Filteren via de zoekbalk
+  await page.click('.owt-sec-filterbalk .owt-btn:has-text("LD")');
+  await page.waitForTimeout(300);
+  check((await page.evaluate(() => gezocht)).includes('category:"LD"'), 'filter: zoekt category:"LD" via de zoekbalk');
+
+  // Focus-modus
+  await page.click('.owt-sec-focus .owt-btn');
+  check(!(await page.locator('[data-app-section="NavigationPane"]').isVisible()), 'focus-modus verbergt de navigatie');
+  await page.keyboard.press('Alt+Shift+F');
+  check(await page.locator('[data-app-section="NavigationPane"]').isVisible(), 'Alt+Shift+F zet hem weer uit');
+
+  // Deeplink
+  await page.click('.owt-sec-deeplink .owt-btn');
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => navigator.clipboard.readText())) === 'https://outlook.cloud.microsoft/mail/deeplink/read/AAMk%3D', 'deeplink gekopieerd');
+
+  // Modules uitzetten (zoals het zijpaneel doet)
+  await sw.evaluate(() => chrome.storage.sync.set({ todo: false, opschonen: false }));
+  await page.waitForTimeout(400);
+  check(await page.locator('.owt-sec-todo').count() === 0, 'To-Do uit: menu weg');
+  check(await page.locator('[aria-label="Premium"]').isVisible(), 'opschonen uit: Premium weer zichtbaar');
+  await sw.evaluate(() => chrome.storage.sync.set({ todo: true, opschonen: true }));
+  await page.waitForTimeout(400);
+  check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
+
+  // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad
+  const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  await page.click('.owt-sec-instellingen .owt-btn');
+  const tab = await nieuw;
+  if (tab) { await tab.waitForLoadState(); check(tab.url().endsWith('/paneel.html'), 'klik op ⚙ opent het paneel als tabblad'); await tab.close(); }
+  else console.log('INFO klik opende geen tabblad: Chrome opende het zijpaneel zelf');
+
+  // ---------- Zijpaneel ----------
+  const pn = await ctx.newPage();
+  pn.on('pageerror', (e) => check(false, `scriptfout in het paneel: ${e.message}`));
+  await pn.goto(`chrome-extension://${id}/paneel.html`);
+  const tekstVan = (sel) => pn.locator(sel).textContent();
+  const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
+  check(await pn.locator('#lijst input[type=checkbox]').count() === 7, 'zijpaneel: een schakelaar per module');
+  check(await pn.locator('#lijst details.ext-groep').count() === 4, 'zijpaneel: vier groepen');
+
+  // Gegevens: labels wijzigen werkt direct in Outlook; ongeldige JSON wordt geweigerd
+  await pn.evaluate(() => { document.querySelector('#gegevens details[data-sleutel="labels"]').open = true; });
+  const labelsVak = pn.locator('#gegevens details[data-sleutel="labels"] textarea');
+  await labelsVak.fill('[{ "naam": "Nieuw", "kleur": "#000" }]');
+  await pn.click('#gg-bewaar');
+  check(await wachtOp('#gg-melding', 'Opgeslagen'), 'gegevens opgeslagen');
+  await page.waitForFunction(() => document.querySelector('.owt-sec-filterbalk')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
+  check((await page.locator('.owt-sec-filterbalk').textContent()).includes('Nieuw'), 'nieuw label staat direct in de filterbalk');
+  await labelsVak.fill('[{ kapot');
+  await pn.click('#gg-bewaar');
+  check(await wachtOp('#gg-melding', 'Labels'), 'ongeldige JSON geweigerd met melding');
+  check(await pn.locator('#todo-voorbeeld').textContent() === 'Werk › Backlog: todo+18-62@voorbeeld.nl', 'voorbeeld van het To-Do adres');
+
+  // ---------- Bijwerken ----------
+  await pn.evaluate(() => chrome.storage.local.remove('update'));
+  await pn.waitForFunction(() => document.getElementById('bw-doe').textContent === 'Controleren', null, { timeout: 3000 }).catch(() => {});
+  check(await wachtOp('#bw-map', 'Outlook-RV-main'), 'zijpaneel kent de map van de welkomstpagina');
+  ghVragen.length = 0;
+  await pn.click('#bw-doe');
+  check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'nieuwe versie gevonden');
+  check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet');
+  check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
+
+  await pn.evaluate(async () => {
+    const wortel = await navigator.storage.getDirectory();
+    await wortel.removeEntry('ext', { recursive: true }).catch(() => {});
+    const d = await wortel.getDirectoryHandle('ext', { create: true });
+    for (const [p, t] of Object.entries({ 'manifest.json': JSON.stringify({ name: 'Outlook RV', version: '0.2.0' }), 'README.md': 'zelfde' })) {
+      const w = await (await d.getFileHandle(p, { create: true })).createWritable(); await w.write(t); await w.close();
+    }
+    Bijwerken.herlaad = () => { document.documentElement.dataset.herladen = 'ja'; };
+    await Bijwerken.zetMap(d);
+  });
+  const tabs = await pn.evaluate(() => chrome.storage.local.get('outlookTabs').then((x) => x.outlookTabs));
+  check(Array.isArray(tabs) && tabs.length > 0, 'achtergrond onthoudt Outlook-tabbladen voor verversen na update');
+  ghVragen.length = 0;
+  await pn.click('#bw-doe');
+  const herladen = await pn.waitForFunction(() => document.documentElement.dataset.herladen === 'ja', null, { timeout: 8000 }).then(() => true, () => false);
+  check(herladen, 'bijwerken eindigt met herladen van de extensie');
+  const leesMap = (pad) => pn.evaluate(async (pad) => {
+    let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('ext');
+    const delen = pad.split('/'); const f = delen.pop();
+    for (const x of delen) d = await d.getDirectoryHandle(x);
+    return (await (await d.getFileHandle(f)).getFile()).text();
+  }, pad).catch(() => null);
+  check(JSON.parse(await leesMap('manifest.json')).version === '9.9.9', 'manifest.json bijgewerkt naar 9.9.9');
+  check((await leesMap('modules/nieuw.js')) === '// nieuw', 'nieuw bestand in een submap geschreven');
+  check(!ghVragen.some((v) => v.endsWith(' README.md')), 'ongewijzigd bestand niet opnieuw gedownload');
+
+  await ctx.close();
+  console.log(fouten ? `\n${fouten} fout(en)` : '\nAlles goed');
+  process.exit(fouten ? 1 : 0);
+})();

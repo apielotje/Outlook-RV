@@ -1,0 +1,44 @@
+# Outlook RV: projectcontext
+
+Eigen Chrome-extensie (Manifest V3) voor Outlook Web (`outlook.cloud.microsoft` productie; `outlook.office.com` en
+`outlook.live.com` als sandbox). Zelfde opzet als apielotje/Simulise-RV: modules met schakelaars in een zijpaneel en
+zelf bijwerken vanaf deze openbare repo.
+
+## Opbouw
+- `modules.js`: GROEPEN, MODULES, STANDAARD (chrome.storage.sync) en GEGEVENS (standaard voor chrome.storage.local
+  `gegevens`: todo {prefix, domein, borden[{id, naam, lijsten[{id, naam}]}]}, labels [{naam, kleur}],
+  templates [{naam, tekst}], verbergen [selectors], focusSelectors). `todoAdres(todo, bord, lijst)`.
+- `kern.js` (`Ext`: register, klaar, volg, isAan, draai, start; `Ext.gegevens`). Wijziging in sync of in
+  local.gegevens = opnieuw draaien (update van actieve modules).
+- `hulp.js` (`Hulp`): aria-labels NL/EN in `L`, LEESWEERGAVE, wachtOp, zetWaarde (React-input), toets, melding
+  (`#owt-toast`), knop. Gedeelde balken: `mailbalken()` (`.owt-mailbalk` direct na de toolbar met Doorsturen in de
+  leesweergave, dus niet het lint) en `lijstbalk()` (`#owt-lijstbalk` voor `[data-app-section="MessageList"]`).
+  Elke module zet een eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
+- `modules/opschonen.js`: verberg-lijst staat in stijl.css onder `html:not([data-owt-schoon-uit])` (geen flikkering);
+  uit = attribuut erop. Eigen selectors in `<style id="owt-verbergen">`.
+- `modules/focus.js`: `html[data-owt-focus]` + `<style id="owt-focus-stijl">`, Alt+Shift+F, sessionStorage `owt-focus`.
+- `modules/todo.js`: menu in de mailbalk; klikt native Doorsturen, wacht op leeg veld Aan (contenteditable of input)
+  en typt `adres;` (execCommand insertText). Versturen doet de gebruiker.
+- `modules/labels.js`: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (title/tekst);
+  anders zoekveld in het menu. Nog eens klikken = weghalen.
+- `modules/filterbalk.js`: zoekbalk (`input[aria-label=Zoeken|Search]`, `#topSearchInput`) met `category:"<naam>"` + Enter.
+- `modules/templates.js`: `<select>` voor `div[contenteditable][aria-label=Berichttekst|Message body]`; eerste
+  ontvanger uit de pil in de groep van Aan; tekst met insertHTML bovenaan (citaat blijft eronder).
+- `modules/deeplink.js`: `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
+- `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ in de lijstbalk -> `open-paneel`.
+- `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.
+- `background.js`, `github.js`, `bijwerken.js`, `map.js`, `welkom.*`: als in Simulise-RV (repo `apielotje/Outlook-RV`,
+  tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).
+- `tools/test.js`: headless Chromium met nagebootste Outlook en GitHub.
+- Nog niet gecontroleerd in de echte Outlook: alle selectors zijn alleen tegen de nagebootste pagina getest.
+
+## Regels
+- **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**.
+  Fix: laatste getal; iets nieuws: middelste getal en laatste op 0. Alleen README/CLAUDE.md/tools: niet ophogen.
+- Voor elke push: `node tools/test.js` (in de cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
+- Nederlands in UI-teksten en commentaar.
+- Native first: eerst kijken of het met Outlook zelf kan (categorieën, zoeken, sneltoetsen).
+- Privacy (AVG): nooit afzenders, onderwerpen, berichtinhoud of ontvangers opslaan of versturen; alleen anonieme mail-ID's.
+  Persoonlijke gegevens (borden, templates) alleen in chrome.storage, nooit in de repo (die is openbaar).
+- Niets naar externe servers behalve GitHub (alleen de eigen bestanden ophalen).
+- Geen gegenereerde classes (`.ms-…`, `.fui-…`); eigen elementen met prefix `owt-`, duplicaten controleren.

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Outlook RV</title>
+  <style>
+    /* Kleuren volgen de lichte of donkere stand van de browser. Achtergrond en tekst zijn de eigen kleuren van Chrome
+       (Canvas, CanvasText); de exacte themakleur van Chrome kan een extensie niet uitlezen. */
+    :root {
+      color-scheme: light dark;
+      --bg: Canvas; --tekst: CanvasText; --tekst-2: #5b6470;
+      --rand: #e3e6ea; --rand-2: #d4d9df; --knop: Canvas;
+      --accent: #0e8a74; --accent-tekst: #0b6f5e; --op-accent: #fff; --fout: #c93c3c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --tekst-2: #a4acb6;
+        --rand: #3a3f45; --rand-2: #4a5058; --knop: #2b2f34;
+        --accent: #3fc1a7; --accent-tekst: #5fd3bb; --op-accent: #10231f; --fout: #ef6b6b;
+      }
+    }
+    body { font: 14px system-ui, sans-serif; margin: 16px auto; padding: 0 16px; max-width: 520px; background: var(--bg); color: var(--tekst); }
+    h1 { font-size: 17px; margin: 0 0 12px; }
+    h2 { font-size: 15px; margin: 24px 0 8px; }
+    #lijst details { margin: 20px 0 2px; border: 0; padding: 0; }
+    #lijst details:first-child { margin-top: 4px; }
+    #lijst summary { cursor: pointer; user-select: none; font-size: 15px; font-weight: 600; color: var(--accent-tekst); list-style: none; }
+    #lijst summary::-webkit-details-marker { display: none; }
+    #lijst summary::before { content: '\25BE'; display: inline-block; width: 14px; transition: transform .15s; }
+    #lijst details:not([open]) > summary::before { transform: rotate(-90deg); }
+    #lijst summary small { display: block; margin-left: 14px; font-size: 12px; font-weight: 400; }
+    #lijst .ext-tel { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 999px; background: var(--rand);
+      color: var(--tekst-2); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; vertical-align: 1px; }
+    #lijst details.ext-subgroep { margin: 8px 0 0 14px; }
+    #lijst details.ext-subgroep > summary { font-size: 13px; font-weight: 600; color: var(--tekst-2); }
+    #lijst details.ext-subgroep > .ext-groep-inhoud > label { padding-left: 4px; }
+    #lijst label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--rand); cursor: pointer; }
+    #lijst label input { margin-top: 3px; accent-color: var(--accent); }
+    small { display: block; color: var(--tekst-2); }
+    p { margin: 6px 0; }
+    button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rand-2); background: var(--knop); color: var(--tekst); cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.opvallend { background: var(--accent); border-color: var(--accent); color: var(--op-accent); }
+    button:disabled { opacity: .6; cursor: wait; }
+    #bw-melding { min-height: 1.4em; color: var(--accent-tekst); }
+    #bw-melding.fout { color: var(--fout); }
+    details { margin-top: 12px; border-top: 1px solid var(--rand); padding-top: 8px; }
+    summary { cursor: pointer; color: var(--tekst-2); }
+    .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #bw-forceer-uitleg { margin-top: 6px; }
+    #gegevens details > small { margin: 6px 0; }
+    textarea { width: 100%; box-sizing: border-box; font: 12px/1.45 ui-monospace, Consolas, monospace; padding: 8px;
+      border: 1px solid var(--rand-2); border-radius: 6px; background: transparent; color: inherit; }
+    textarea.fout { border-color: var(--fout); }
+    #gg-melding { min-height: 1.4em; color: var(--accent-tekst); }
+    #gg-melding.fout { color: var(--fout); }
+    .voorbeeld { margin: 4px 0 0; font: 11px ui-monospace, Consolas, monospace; color: var(--tekst-2); white-space: pre-wrap; }
+    code { font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>Outlook RV</h1>
+  <div id="lijst"></div>
+
+  <section id="gegevens">
+    <h2>Gegevens</h2>
+    <small>Alleen lokaal in Chrome opgeslagen (niet in de repo). Formaat: JSON. Wijzigingen werken direct in je Outlook-tabbladen.</small>
+    <details data-sleutel="todo"><summary>To-Do borden</summary>
+      <small>Adres per lijst: <code>{prefix}+{bord-id}-{lijst-id}@{domein}</code>, bijvoorbeeld
+        <code>{ "id": 18, "naam": "Werk", "lijsten": [{ "id": 62, "naam": "Backlog" }] }</code> in <code>borden</code>.</small>
+      <textarea spellcheck="false" rows="12"></textarea><pre class="voorbeeld" id="todo-voorbeeld"></pre></details>
+    <details data-sleutel="templates"><summary>Templates</summary>
+      <small>Variabelen: {naam} {voornaam} {achternaam} {email} {datum}. Nieuwe regel: \n.</small>
+      <textarea spellcheck="false" rows="12"></textarea></details>
+    <details data-sleutel="labels"><summary>Labels</summary>
+      <small>De naam moet precies gelijk zijn aan een categorie in Outlook.</small>
+      <textarea spellcheck="false" rows="8"></textarea></details>
+    <details data-sleutel="verbergen"><summary>Extra verbergen</summary>
+      <small>CSS-selectors op aria-label, role of data-app-section; geen gegenereerde classes.</small>
+      <textarea spellcheck="false" rows="5"></textarea></details>
+    <details data-sleutel="focusSelectors"><summary>Focus-modus</summary>
+      <small>Wat de focus-modus (Alt+Shift+F) verbergt.</small>
+      <textarea spellcheck="false" rows="4"></textarea></details>
+    <div class="rij"><button id="gg-bewaar" class="opvallend">Opslaan</button><button id="gg-standaard">Standaard herstellen</button></div>
+    <p id="gg-melding" role="status"></p>
+  </section>
+
+  <section id="bijwerken">
+    <h2>Bijwerken</h2>
+    <p id="bw-status"></p>
+    <div class="rij"><button id="bw-doe">Controleren</button><button id="bw-forceer">Geforceerd bijwerken</button></div>
+    <small id="bw-forceer-uitleg">Geforceerd bijwerken haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer.</small>
+    <p id="bw-melding" role="status"></p>
+    <p id="bw-laatst"></p>
+    <details id="bw-instellen">
+      <summary>Instellen</summary>
+      <p><b>Extensiemap</b></p>
+      <small>Eén keer kiezen: de map met manifest.json die je in chrome://extensions hebt geladen. Daarna kan de extensie zichzelf bijwerken.</small>
+      <p id="bw-map"></p>
+      <div class="rij"><button id="bw-kies">Extensiemap kiezen</button><button id="bw-vergeet">Vergeten</button></div>
+    </details>
+  </section>
+
+  <script src="modules.js"></script>
+  <script src="github.js"></script>
+  <script src="map.js"></script>
+  <script src="paneel.js"></script>
+  <script src="gegevens.js"></script>
+  <script src="bijwerken.js"></script>
+</body>
+</html>

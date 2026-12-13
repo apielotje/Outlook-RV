@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "Outlook Web Tools",
-  "version": "0.1.0",
-  "description": "Schonere Outlook Web-interface met To-Do router, templates en snelle categorieën.",
-  "permissions": ["storage"],
-  "options_page": "options/options.html",
+  "name": "Outlook RV",
+  "version": "0.2.0",
+  "description": "Eigen hulpmiddelen voor Outlook Web: opschonen, To-Do router, templates en snelle categorieën. Draait lokaal in je browser.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "alarms"
+  ],
   "action": {
-    "default_title": "Outlook Web Tools – instellingen"
+    "default_title": "Outlook RV"
+  },
+  "side_panel": {
+    "default_path": "paneel.html"
   },
   "background": {
     "service_worker": "background.js"
@@ -18,17 +25,29 @@
         "https://outlook.office.com/*",
         "https://outlook.live.com/*"
       ],
-      "css": ["clean-ui.css"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "https://outlook.cloud.microsoft/*",
-        "https://outlook.office.com/*",
-        "https://outlook.live.com/*"
+      "css": [
+        "stijl.css"
       ],
-      "js": ["config.js", "content.js"],
-      "run_at": "document_idle"
+      "js": [
+        "modules.js",
+        "kern.js",
+        "hulp.js",
+        "modules/opschonen.js",
+        "modules/focus.js",
+        "modules/todo.js",
+        "modules/labels.js",
+        "modules/deeplink.js",
+        "modules/filterbalk.js",
+        "modules/templates.js",
+        "modules/instellingen.js",
+        "start.js"
+      ],
+      "run_at": "document_start"
     }
+  ],
+  "options_page": "paneel.html",
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "https://api.github.com/*"
   ]
 }

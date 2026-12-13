@@ -1,59 +1,75 @@
 # Outlook-RV
 
-Outlook Web Tools: een Chrome-extensie (Manifest V3) die Outlook Web opschoont en de dagelijkse mailworkflow versnelt.
+Eigen Chrome-extensie (Manifest V3) voor Outlook Web: interface opschonen, To-Do router, templates en snelle
+categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microsoft` (productie) en
+`outlook.office.com` / `outlook.live.com` (sandbox om te testen).
 
-Werkt op `outlook.cloud.microsoft` (productie) en op `outlook.office.com` / `outlook.live.com` (sandbox).
+## Installeren
+1. Download de extensie: [Outlook-RV-main.zip](https://github.com/apielotje/Outlook-RV/archive/refs/heads/main.zip)
+   en pak hem uit in een map die blijft staan (op een Mac: buiten iCloud, bijvoorbeeld `~/Outlook-RV`).
+   Of met git: `git clone https://github.com/apielotje/Outlook-RV`.
+2. Ga naar `chrome://extensions` en zet rechtsboven **Ontwikkelaarsmodus** aan.
+3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
+4. Er opent vanzelf een welkomstpagina: klik **Map kiezen** en kies dezelfde map. Eén keer; daarna werkt de
+   extensie zichzelf bij.
+5. Open Outlook. Het zijpaneel open je met de knop **⚙** in de balk boven de berichtenlijst, of met het icoon
+   van de extensie. Vul bij **Gegevens** je borden, lijsten, templates en labels in.
 
 ## Functies
-
-| Module | Wat het doet | Native basis |
+| Module | Wat | Native basis |
 |---|---|---|
-| **Interface opschonen** | Verbergt knoppen/zijbalken via `clean-ui.css` (geen flikkering) + extra selectors uit de opties. Focus-toggle (knop of `Alt+Shift+F`) klapt de navigatie in. | CSS |
-| **To-Do router** | Dropdown "✓ To-Do" bij een geopende mail → start Doorsturen naar `todo+{bord}-{lijst}@rubenkoops.nl`. Jij controleert en verstuurt. | Outlook *Doorsturen* |
-| **Templates** | Selector "📝 Template…" boven het berichtveld. Vult `{naam}`, `{voornaam}`, `{achternaam}`, `{email}`, `{datum}` in op basis van de eerste ontvanger. | – |
-| **Snel labelen** | Knoppen `SOB`, `LD`, `LesterBos` bij een geopende mail. Klik = native categorie toewijzen/verwijderen. | Outlook *Categoriseren* |
-| **Filteren** | Filterbalk boven de berichtenlijst → zoekt `category:"SOB"` via de ingebouwde zoekbalk. `✕` wist het filter. | Outlook *Zoeken* |
-| **Deeplink** | 🔗 kopieert `…/mail/deeplink/read/{ItemID}` van de open mail. | URL |
+| Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, advertenties + je eigen selectors (zonder flikkering) | CSS |
+| Focus-modus | Knop ◧ Focus of `Alt+Shift+F` klapt de navigatie in en uit | CSS |
+| To-Do router | Menu ✓ To-Do bij een open mail: stuurt door naar `todo+{bord}-{lijst}@{domein}`; jij verstuurt | Doorsturen |
+| Snel labelen | Knoppen per label die de Outlook-categorie toewijzen of weghalen | Categoriseren |
+| Deeplink | 🔗 kopieert `…/mail/deeplink/read/{ItemID}` | URL |
+| Filterbalk | Zoekt `category:"<label>"` met de zoekbalk van Outlook; ✕ wist | Zoeken |
+| Templates | Keuzelijst boven het berichtveld; `{naam}` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
-## Installeren (ontwikkelmodus)
+Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in
+Chrome, niet in deze openbare repo.
 
-1. Ga naar `chrome://extensions` en zet **Ontwikkelaarsmodus** aan.
-2. **Uitgepakte extensie laden** → kies deze map.
-3. Klik op het extensie-icoon voor de instellingen.
+## Bijwerken
+De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan krijgt
+het icoon een oranje ↑. In het zijpaneel bij **Bijwerken** klik je op **Controleren** en daarna op
+**Bijwerken naar <versie>**: de gewijzigde bestanden komen in je extensiemap, de extensie herlaadt en je
+Outlook-tabbladen worden ververst. **Geforceerd bijwerken** haalt alles op wat afwijkt, ook zonder nieuw versienummer.
+Er wordt nooit iets verwijderd. Met git kan het ook: `git pull` en dan ↻ bij de extensie.
 
-Na het wijzigen van code: klik op ↻ bij de extensie en herlaad het Outlook-tabblad. Wijzigingen in de *instellingen* worden direct toegepast.
+## Hoe het werkt
+| Bestand | Wat |
+|---|---|
+| `manifest.json` | Welke bestanden waar draaien |
+| `modules.js` | Groepen, modules met hun instelling, standaardwaarden en standaardgegevens |
+| `kern.js` | `Ext`: zet modules aan/uit, `Ext.volg` (MutationObserver), `Ext.gegevens` |
+| `hulp.js` | `Hulp`: aria-labels (NL/EN), gedeelde balken, melding, React-invoer |
+| `start.js` | Start alles (staat als laatste in het manifest) |
+| `stijl.css` | Verberg-lijst en stijl van de eigen knoppen |
+| `paneel.html/.js` + `gegevens.js` | Zijpaneel: schakelaars per module en de gegevens |
+| `background.js` | Opent het zijpaneel; controleert elk uur op updates |
+| `github.js` / `bijwerken.js` / `map.js` | Zelf bijwerken vanaf GitHub |
+| `welkom.html/.js` | Welkomstpagina: extensiemap aanwijzen |
+| `modules/` | De modules; `instellingen.js` (knop ⚙) staat altijd aan |
+| `tools/test.js` | Test tegen een nagebootste Outlook en GitHub |
 
-## Structuur
+## Nieuwe module toevoegen
+1. Maak `modules/<id>.js` met `Ext.register({ id, init(Ext), update(Ext), destroy(Ext) })`.
+2. Zet een regel in `MODULES` en een standaardwaarde in `STANDAARD` (`modules.js`).
+3. Zet het bestand in `manifest.json` bij `content_scripts`, vóór `start.js`.
+4. Verhoog het versienummer in `manifest.json`.
 
+## Selectors
+Alleen stabiele selectors: `aria-label`, `role`, `data-app-section`, id's. Nooit gegenereerde classes
+(`.ms-…`, `.fui-…`). De aria-labels van Outlook staan in `hulp.js` (object `L`, Nederlands en Engels). Verandert
+Microsoft een label of vindt de extensie een knop niet, pas het daar aan.
+
+## Testen
 ```
-manifest.json      MV3-manifest (content scripts, opties, storage)
-clean-ui.css       Verberg-lijst + stijl van eigen elementen (document_start)
-config.js          DEFAULT_CONFIG + laden/opslaan via chrome.storage.local
-content.js         MutationObserver + injectie van alle modules
-background.js      Icoon-klik opent de opties
-options/           Opties-pagina (JSON-editors per sectie)
+npm i -D playwright
+npx playwright install chromium
+node tools/test.js
 ```
 
-## Principes
-
-- **Native first** – we klikken op bestaande Outlook-knoppen (Doorsturen, Categoriseren, Zoeken) in plaats van eigen logica of opslag.
-- **Privacy-by-design (AVG)** – er worden geen afzenders, onderwerpen of berichtinhoud opgeslagen of verstuurd. Ontvangernamen worden alleen in het geheugen gebruikt om een template in te vullen. Opslag bevat uitsluitend je eigen instellingen. Geen netwerkverzoeken.
-- **Robuuste selectors** – alleen `aria-label`, `role`, `data-app-section` en id's; nooit gegenereerde classes (`.ms-…`, `.fui-…`). Eigen elementen hebben het prefix `owt-` en worden vóór injectie op duplicaten gecontroleerd.
-
-## Selectors aanpassen
-
-De Nederlandse en Engelse aria-labels van Outlook-knoppen staan bovenin `content.js` (object `L`). Draai je Outlook in een andere taal of verandert Microsoft een label, dan pas je het daar aan. Een element verbergen: zoek in DevTools de `aria-label` op en voeg de selector toe aan `clean-ui.css` of aan *Verborgen selectors* in de opties.
-
-## Debuggen
-
-Kies in DevTools > Console de context **Outlook Web Tools** (dropdown linksboven) en gebruik `OWT.deeplink()`, `OWT.applyCategory('SOB')`, `OWT.runSearch('category:"LD"')`, `OWT.toggleFocus()` of `OWT.rescan()`.
-
-## Te verifiëren in de echte Outlook
-
-De selectors zijn getest tegen een nagebootste DOM; controleer in de live omgeving (begin in de sandbox):
-
-- [ ] Reading pane-container en Doorsturen-knop worden gevonden (balk verschijnt naast de knop).
-- [ ] Na Doorsturen wordt het `Aan`-veld gevuld en het adres als ontvanger herkend.
-- [ ] Knop *Categoriseren* staat zichtbaar in het lint (anders toevoegen via lint-aanpassen).
-- [ ] `category:"SOB"` geeft de juiste resultaten in de zoekbalk.
-- [ ] Ontvangernaam wordt correct uitgelezen voor `{voornaam}`.
+## Privacy
+Er worden geen afzenders, onderwerpen of berichtinhoud opgeslagen of verstuurd. Ontvangernamen worden alleen in het
+geheugen gebruikt om een template in te vullen. Het enige netwerkverkeer is het ophalen van de eigen bestanden van GitHub.

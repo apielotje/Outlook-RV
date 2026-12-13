@@ -1,0 +1,90 @@
+/*
+ * Outlook RV – stijl.css (geladen bij document_start, dus zonder flikkering).
+ * Alleen stabiele selectors (aria-label, role, data-app-section, id); nooit .ms-… of .fui-….
+ *
+ * 1. Opschonen: deze lijst geldt standaard. Staat de module Interface opschonen uit, dan zet die
+ *    html[data-owt-schoon-uit] en is alles weer zichtbaar. Eigen extra selectors: zijpaneel > Gegevens.
+ */
+html:not([data-owt-schoon-uit]) :is(
+  [aria-label="Premium"],
+  [aria-label="Upgrade naar Microsoft 365"],
+  [aria-label="Upgrade to Microsoft 365"],
+  [aria-label="Meet Now"],
+  [aria-label="Nu vergaderen"],
+  [aria-label="Mijn dag"],
+  [aria-label="My Day"],
+  [data-app-section="ads"],
+  #owaadbar
+) {
+  display: none !important;
+}
+
+/* 2. Eigen elementen (prefix owt-) */
+.owt-bar, #owt-lijstbalk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 6px;
+  flex-wrap: wrap;
+  font: 12px/1.2 "Segoe UI", system-ui, sans-serif;
+}
+.owt-bar:empty, #owt-lijstbalk:empty { display: none; }
+#owt-lijstbalk {
+  display: flex;
+  margin: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, .2);
+}
+.owt-sec { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+/* Vaste volgorde, ongeacht welke module eerst klaar is */
+.owt-sec-todo { order: 1; } .owt-sec-labels { order: 2; } .owt-sec-deeplink { order: 3; }
+.owt-sec-filterbalk { order: 1; } .owt-sec-focus { order: 2; } .owt-sec-instellingen { order: 3; margin-left: auto; }
+
+.owt-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(128, 128, 128, .35);
+  color: inherit;
+  cursor: pointer;
+  font: 12px/1 "Segoe UI", system-ui, sans-serif;
+  white-space: nowrap;
+}
+.owt-btn:hover { background: rgba(128, 128, 128, .12); }
+.owt-btn:focus-visible { outline: 2px solid #2b7cd3; outline-offset: 1px; }
+.owt-btn[aria-pressed="true"] { background: rgba(43, 124, 211, .15); border-color: #2b7cd3; }
+.owt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.owt-dropdown { position: relative; display: inline-block; }
+.owt-menu {
+  position: absolute; top: 100%; left: 0; z-index: 100000;
+  min-width: 220px; max-height: 360px; overflow: auto;
+  margin-top: 4px; padding: 4px 0; border-radius: 6px;
+  background: Canvas; color: CanvasText;
+  border: 1px solid rgba(128, 128, 128, .3); box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  font: 13px/1.3 "Segoe UI", system-ui, sans-serif;
+}
+.owt-menu[hidden] { display: none; }
+.owt-menu-groep { padding: 6px 12px 2px; font-size: 11px; font-weight: 600; opacity: .65; text-transform: uppercase; }
+.owt-menu-leeg { padding: 8px 12px; opacity: .7; max-width: 240px; white-space: normal; }
+.owt-menu-item { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 6px 12px 6px 20px; cursor: pointer; }
+.owt-menu-item:hover, .owt-menu-item:focus-visible { background: rgba(128, 128, 128, .15); }
+
+.owt-template-select {
+  height: 24px; border-radius: 4px; border: 1px solid rgba(128, 128, 128, .35);
+  background: transparent; color: inherit; font: 12px "Segoe UI", system-ui, sans-serif;
+}
+.owt-template-select option { color: CanvasText; background: Canvas; }
+
+#owt-toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2147483000;
+  max-width: 90vw; padding: 10px 16px; border-radius: 8px;
+  background: #1e2328; color: #fff; font: 14px "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+}
+#owt-toast[hidden] { display: none; }
