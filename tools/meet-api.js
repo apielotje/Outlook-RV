@@ -14,7 +14,13 @@
  *        meetApi.stap('terugzetten')   zet de mail terug naar sjablonen (map Archief > slepen of Verplaatsen)
  *      Optioneel, alleen als je een echte test-To-Do wilt maken:
  *        meetApi.stap('doorsturen')    Doorsturen naar een eigen To-Do-adres en Verzenden
+ *      Na elke stap hoort er in de console "meetApi gezien [stap]: ..." te staan.
  *   4. meetApi.klaar()  -> het rapport staat op het klembord en het meeluisteren stopt.
+ *
+ * Staat er na een stap NIETS "gezien"? Dan stuurt Outlook die verzoeken waarschijnlijk vanuit een worker (eigen
+ * script naast de pagina; de wrapper in de pagina ziet die niet; eerste meting 2026-12-15: wel FindCategoryDetails,
+ * geen UpdateItem/MoveItem). Kies dan bovenin de console, in de keuzelijst waar "top" staat, een worker van Outlook,
+ * plak het script daar nog eens en herhaal de stappen. Het script werkt in de pagina en in een worker.
  *
  * Wat er NIET in het rapport komt: tokens, cookies, e-mailadressen, onderwerpen, namen, berichttekst en labelnamen.
  * Teksten worden vervangen door (tekst, lengte N); alleen korte technische woorden (zoals "SendAndSaveCopy" of
@@ -22,11 +28,14 @@
  * Lees het rapport toch even door voor je het ergens neerzet.
  */
 (() => {
-  if (window.meetApi) { console.log('meetApi draait al. meetApi.klaar() om te stoppen.'); return; }
+  const G = globalThis;            // pagina (window) of een worker van Outlook (zie hieronder)
+  if (G.meetApi) { console.log('meetApi draait al. meetApi.klaar() om te stoppen.'); return; }
+  const inPagina = typeof document !== 'undefined';
 
   const MAX_TEKST = 2e6;          // grotere antwoorden niet ontleden
   const DIEPTE = 12;               // zo diep de opbouw van JSON tonen
-  const WIJZIGT = /update|create|move|send|delete|archive|apply|mark|set|copy|forward|categor|flag/i;
+  const WIJZIGT = /update|create|move|send|delete|archive|apply|mark|set|copy|forward|categor|flag|translate/i;
+  const ALLEEN_LEZEN = /^(find|get|subscribe|search|fetch|query)/i;   // FindCategoryDetails e.d. niet in detail
   const PRIVE_SLEUTEL = /subject|body|preview|name|address|mail|display|from|to$|cc$|bcc$|sender|recipient|attendee|text|html|content|categor|token|password|auth|canary|cookie|query/i;
   const VEILIGE_HEADERS = /^(action|content-type|accept|prefer|x-owa-actionname|x-req-source|x-owa-hosted-ux|ms-cv|client-request-id|x-owa-correlationid|x-ms-appname|x-ms-client-request-id)$/i;
   const regels = [];
@@ -36,6 +45,7 @@
 
   /* De ID uit de adresbalk in verschillende schrijfwijzen, om te zien welke vorm de server verwacht. */
   function urlIds() {
+    if (!inPagina) return [];
     const m = location.pathname.match(/\/id\/([^/?#]+)/);
     if (!m) return [];
     const ruw = m[1];
@@ -99,6 +109,12 @@
     });
   }
 
+  /* Pad zonder e-mailadressen (bijv. /users/naam%40school.nl/image) en zonder lange ID's. */
+  function schoonPad(pad) {
+    return pad.split('/').map((d) => (/@|%40/i.test(d) ? '(adres)' : d)).join('/')
+      .replace(/[A-Za-z0-9+=_%-]{30,}/g, '(id)');
+  }
+
   function interessant(url) {
     try {
       const u = new URL(url, location.href);
@@ -116,13 +132,17 @@
       inhoud = leesJson(body);
       if (inhoud && typeof inhoud === 'object' && typeof inhoud.operationName === 'string') opdracht = inhoud.operationName;
     } else if (body != null) inhoud = `(${Object.prototype.toString.call(body).slice(8, -1)})`;
-    const sleutel = `${methode} ${u.host}${u.pathname} ${actie || opdracht}`.trim();
+    const pad = schoonPad(u.pathname);
+    const sleutel = `${methode} ${u.host}${pad} ${actie || opdracht}`.trim();
     telling[sleutel] = (telling[sleutel] || 0) + 1;
-    const detail = methode !== 'GET' && WIJZIGT.test(`${actie} ${opdracht}`);
+    const naam = actie || opdracht;
+    const rest = methode !== 'GET' && !naam && /\/api\/(v\d\.\d|beta)\/me\/(messages|mailfolders)/i.test(u.pathname);   // REST-API
+    const detail = methode !== 'GET' && ((WIJZIGT.test(naam) && !ALLEEN_LEZEN.test(naam)) || rest || /translateExchangeIds/i.test(u.pathname));
     if (!detail) return;
     nr += 1;
+    console.log(`meetApi gezien [${stap}]: ${methode} ${pad} ${naam}`);   // meteen terugkoppeling in de console
     regels.push([
-      `\n### ${nr}. [${stap}] ${methode} ${u.host}${u.pathname}  actie=${actie || '-'}${opdracht ? `  operationName=${opdracht}` : ''}  status=${status}  via=${via}`,
+      `\n### ${nr}. [${stap}] ${methode} ${u.host}${pad}  actie=${actie || '-'}${opdracht ? `  operationName=${opdracht}` : ''}  status=${status}  via=${via}`,
       `query-parameters: ${[...u.searchParams.keys()].join(', ') || '-'}`,
       `headers:\n  ${headers.join('\n  ') || '-'}`,
       `verzoek:\n${JSON.stringify(inhoud, null, 1)}`,
@@ -131,8 +151,8 @@
   }
 
   /* fetch */
-  const echteFetch = window.fetch;
-  window.fetch = function (input, init = {}) {
+  const echteFetch = G.fetch;
+  G.fetch = function (input, init = {}) {
     const p = echteFetch.apply(this, arguments);
     try {
       const url = typeof input === 'string' ? input : input?.url || String(input);
@@ -146,11 +166,11 @@
   };
 
   /* XMLHttpRequest */
-  const XO = XMLHttpRequest.prototype;
+  const XO = typeof XMLHttpRequest !== 'undefined' ? XMLHttpRequest.prototype : {};
   const echt = { open: XO.open, set: XO.setRequestHeader, send: XO.send };
-  XO.open = function (methode, url) { this.__meet = { methode: String(methode).toUpperCase(), url: String(url), h: [] }; return echt.open.apply(this, arguments); };
-  XO.setRequestHeader = function (n, w) { this.__meet?.h.push([n, w]); return echt.set.apply(this, arguments); };
-  XO.send = function (body) {
+  if (G.XMLHttpRequest) XO.open = function (methode, url) { this.__meet = { methode: String(methode).toUpperCase(), url: String(url), h: [] }; return echt.open.apply(this, arguments); };
+  if (G.XMLHttpRequest) XO.setRequestHeader = function (n, w) { this.__meet?.h.push([n, w]); return echt.set.apply(this, arguments); };
+  if (G.XMLHttpRequest) XO.send = function (body) {
     const m = this.__meet;
     if (m) {
       this.addEventListener('loadend', () => {
@@ -165,25 +185,35 @@
   /* Vangnet: heeft Outlook fetch al vastgepakt voordat dit script draaide, dan ziet de wrapper niets. De lijst
    * van de browser (Performance) heeft dan nog wel de adressen, zonder headers of inhoud. */
   const begin = performance.now();
+  const gezienPerf = [];
+  // De buffer staat standaard op 250 regels en zit bij Outlook al vol (eerste meting: lege lijst). Groter maken en
+  // zelf meelezen met een observer.
+  try { performance.setResourceTimingBufferSize?.(100000); } catch { /* laten */ }
+  let waarnemer = null;
+  try {
+    waarnemer = new PerformanceObserver((l) => gezienPerf.push(...l.getEntries()));
+    waarnemer.observe({ type: 'resource' });
+  } catch { /* laten */ }
 
-  window.meetApi = {
+  G.meetApi = {
     stap(naam) { stap = String(naam); console.log(`Stap: ${stap}. Doe het nu met de hand.`); },
     klaar() {
-      window.fetch = echteFetch;
-      Object.assign(XO, { open: echt.open, setRequestHeader: echt.set, send: echt.send });
-      delete window.meetApi;
+      G.fetch = echteFetch;
+      if (G.XMLHttpRequest) Object.assign(XO, { open: echt.open, setRequestHeader: echt.set, send: echt.send });
+      waarnemer?.disconnect();
+      delete G.meetApi;
       const kop = [
-        `# API-meting ${new Date().toISOString().slice(0, 10)} ${location.host} lang=${document.documentElement.lang}`,
-        `adres nu: ${location.pathname.replace(/\/id\/[^/?#]+/, '/id/(id)')}`,
+        `# API-meting ${new Date().toISOString().slice(0, 10)} ${location.host} ${inPagina ? `pagina lang=${document.documentElement.lang}` : `WORKER ${schoonPad(location.pathname)}`}`,
+        `adres nu: ${inPagina ? schoonPad(location.pathname.replace(/\/id\/[^/?#]+/, '/id/(id)')) : '(worker)'}`,
         `ID in adresbalk: ${urlIds().length ? beschrijfId(urlIds()[0][1]) : 'geen'}`,
         '\n## Alle verzoeken naar Microsoft (aantal)',
         ...Object.entries(telling).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}x ${k}`),
         '\n## Volgens de browser (Performance, ook als de wrapper ze miste)',
-        ...Object.entries(performance.getEntriesByType('resource')
+        ...Object.entries([...new Set([...performance.getEntriesByType('resource'), ...gezienPerf])]
           .filter((e) => e.startTime >= begin && /fetch|xmlhttprequest|beacon/.test(e.initiatorType) && interessant(e.name))
           .reduce((t, e) => {
             const u = new URL(e.name);
-            const k = `${e.initiatorType} ${u.host}${u.pathname.replace(/[A-Za-z0-9+/=_%-]{30,}/g, '(id)')} ${u.searchParams.get('action') || ''}`.trim();
+            const k = `${e.initiatorType} ${u.host}${schoonPad(u.pathname)} ${u.searchParams.get('action') || ''}`.trim();
             t[k] = (t[k] || 0) + 1;
             return t;
           }, {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}x ${k}`),
