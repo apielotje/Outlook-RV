@@ -18,7 +18,8 @@ zelf bijwerken vanaf deze openbare repo.
   eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
 - `brug.js` (world MAIN, document_start; zelfde idee als Simulise-RV): kijkt mee met Outlooks eigen fetch-verzoeken
   en onthoudt alleen de headers (token, in het geheugen) van `/api/(v2.0|beta)/me/…` en `/owa/service.svc`. Stuurt
-  op verzoek (`Hulp.api(soort, …)` via postMessage `owt-api`/`owt-api-antwoord`) hetzelfde verzoek als Outlook.
+  op verzoek (`Hulp.api(soort, …)` via CustomEvents `owt-api`/`owt-api-antwoord` op document, detail = JSON-tekst; NIET
+  window.postMessage: Outlook leest elk message-bericht met JSON.parse en gooide dan fouten, 0.14.0) hetzelfde verzoek als Outlook.
   Nu alleen `categorie`: REST `GET /api/v2.0/me/messages/<ID uit adresbalk>` (ConversationId, ParentFolderId),
   map-ID via `translateExchangeIds` restId->ewsId, dan `ApplyConversationAction` met `UpdateAlwaysCategorizeRule`
   en `Categories`/`CategoriesToRemove` op het **gesprek**, zoals Outlook (keuze gebruiker), inhoud in de header

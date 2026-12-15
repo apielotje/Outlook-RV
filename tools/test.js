@@ -131,6 +131,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       setTimeout(() => document.addEventListener('mousedown', function weg(d) { if (!m.contains(d.target)) { setTimeout(() => m.remove()); document.removeEventListener('mousedown', weg); } }));
       document.body.append(m);
     });
+    // Zoals de echte Outlook (gemeten 2026-12-15, owa.*.js): een message-luisteraar die elk bericht met JSON.parse leest.
+    // Een object via window.postMessage geeft daar "[object Object] is not valid JSON".
+    window.addEventListener('message', (e) => { JSON.parse(e.data); });
     window.geklikt = [];
     window.nieuw = 0;
     window.verzonden = 0;

@@ -215,21 +215,24 @@
     return s;
   }
 
-  /* Vraag aan brug.js (draait in de pagina zelf): stuurt hetzelfde verzoek als Outlook naar Outlooks eigen server.
+  /* Vraag aan brug.js (draait in de pagina zelf; eigen event op document met JSON-tekst): stuurt hetzelfde verzoek als Outlook naar Outlooks eigen server.
    * Geeft { ok, fout }. Geen antwoord binnen max ms = { ok: false }, zodat de module kan terugvallen op klikken. */
   let apiNr = 0;
   function api(soort, gegevens = {}, max = 8000) {
     const id = `owt-${Date.now()}-${++apiNr}`;
     return new Promise((klaar) => {
-      const timer = setTimeout(() => { window.removeEventListener('message', luister); klaar({ ok: false, fout: 'geen antwoord' }); }, max);
+      const timer = setTimeout(() => { document.removeEventListener('owt-api-antwoord', luister); klaar({ ok: false, fout: 'geen antwoord' }); }, max);
       function luister(e) {
-        if (e.source !== window || e.data?.type !== 'owt-api-antwoord' || e.data.id !== id) return;
+        let a = null;
+        try { a = JSON.parse(e.detail); } catch { return; }
+        if (a?.id !== id) return;
         clearTimeout(timer);
-        window.removeEventListener('message', luister);
-        klaar({ ok: !!e.data.ok, fout: e.data.fout || '' });
+        document.removeEventListener('owt-api-antwoord', luister);
+        klaar({ ok: !!a.ok, fout: a.fout || '' });
       }
-      window.addEventListener('message', luister);
-      window.postMessage({ type: 'owt-api', id, soort, ...gegevens }, location.origin);
+      document.addEventListener('owt-api-antwoord', luister);
+      // Geen window.postMessage: Outlook leest elk message-bericht met JSON.parse (zie brug.js).
+      document.dispatchEvent(new CustomEvent('owt-api', { detail: JSON.stringify({ id, soort, ...gegevens }) }));
     });
   }
 

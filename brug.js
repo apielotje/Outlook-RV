@@ -6,7 +6,10 @@
  * tools/meet-api.js, zie docs/outlook-pagina.md "Verzoeken naar de server"). Dit script kijkt mee met de verzoeken
  * van Outlook, onthoudt alleen de headers (met het token van de sessie, alleen in het geheugen) en stuurt daarmee
  * precies hetzelfde verzoek als Outlook:
- *   { type: 'owt-api', id, soort: 'categorie', mailId, naam, aan } -> { type: 'owt-api-antwoord', id, ok, fout }
+ *   event 'owt-api' { id, soort: 'categorie', mailId, naam, aan } -> event 'owt-api-antwoord' { id, ok, fout }
+ * Eigen CustomEvents op document met een JSON-tekst als detail, GEEN window.postMessage: Outlook heeft een
+ * message-luisteraar die elk bericht met JSON.parse leest en gaf dan "[object Object] is not valid JSON" (0.14.0).
+ * Een tekst komt ook heel tussen de wereld van de extensie en die van de pagina (een object niet).
  * Niets wordt bewaard; niets gaat naar een andere server dan die van Outlook zelf.
  */
 (() => {
@@ -121,13 +124,14 @@
 
   const SOORTEN = { categorie };
 
-  window.addEventListener('message', async (e) => {
-    if (e.source !== window || e.data?.type !== 'owt-api') return;
-    const { id, soort } = e.data;
-    const terug = (x) => window.postMessage({ type: 'owt-api-antwoord', id, ...x }, location.origin);
+  document.addEventListener('owt-api', async (e) => {
+    let v = null;
+    try { v = JSON.parse(e.detail); } catch { return; }
+    const { id, soort } = v || {};
+    const terug = (x) => document.dispatchEvent(new CustomEvent('owt-api-antwoord', { detail: JSON.stringify({ id, ...x }) }));
     try {
       if (!SOORTEN[soort]) throw new Error(`onbekend: ${soort}`);
-      await SOORTEN[soort](e.data);
+      await SOORTEN[soort](v);
       terug({ ok: true });
     } catch (fout) {
       terug({ ok: false, fout: String(fout?.message || fout) });
