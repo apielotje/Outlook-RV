@@ -90,6 +90,10 @@ zelf bijwerken vanaf deze openbare repo.
   tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).
 - `tools/test.js`: headless Chromium met nagebootste Outlook en GitHub.
 - `tools/meet-outlook.js`: console-snippet dat de echte Outlook-pagina opmeet (geen onderdeel van de extensie).
+- `tools/meet-api.js`: console-snippet dat meeluistert met de verzoeken van Outlook naar zijn eigen server
+  (`service.svc`-acties, headernamen, opbouw van de inhoud, of het ID uit de adresbalk erin zit) bij label aan/uit,
+  archiveren en doorsturen in de map sjablonen. Voorbereiding op een brug zoals `brug.js` in Simulise-RV, zodat labels,
+  To-Do en archiveren achter de schermen kunnen in plaats van knoppen na te klikken. Geen tokens, adressen of tekst in het rapport.
 
 ## De echte Outlook-pagina
 **Lees `docs/outlook-pagina.md` voordat je selectors, CSS of het invoegen van elementen aanpast.** Daar staat wat er
