@@ -214,3 +214,18 @@ Goed bevonden: Aan (`contenteditable` in `role=group`), Berichttekst in opstelle
   `i[data-icon-name="TagIconBundle"]` (twee `<i>`-lagen: donker en licht, de lichte is de labelkleur) en de naam in
   `:scope > span`. De treeitems zijn geen broers van hun kopregel; het blok Favorieten = alle treeitems na de eerste
   `aria-level="1"` tot de volgende. De DOM-volgorde is de volgorde op het scherm (slepen in Favorieten verandert hem).
+
+## Verzoeken naar de server (gemeten 2026-12-15 met `tools/meet-api.js`, in de pagina)
+Doel: labels, To-Do en archiveren achter de schermen doen (zoals `brug.js` in Simulise-RV) in plaats van te klikken.
+- Outlook praat met `outlook.cloud.microsoft/owa/service.svc?action=<Actie>` (JSON, `__type` "…:#Exchange",
+  `RequestServerVersion` V2018_01_08; de inhoud staat soms in de header `x-owa-urlpostdata` in plaats van de body) en
+  met de REST-API `outlook.cloud.microsoft/api/v2.0/me/…` en `/api/beta/me/…`.
+- Headers: `authorization: Bearer …` (~5170 tekens, ververst door Outlook zelf), `prefer: IdType="ImmutableId"`,
+  `x-anchormailbox`, `x-owa-sessionid`, `x-tenantid`, `x-req-source: Mail`, `x-ms-appname: owa-reactmail`. Geen
+  `x-owa-canary` gezien.
+- Mail-ID in de adresbalk: 70 tekens URL-gecodeerd (68 gedecodeerd), begint met `AAkA` = **restImmutableEntryId**.
+  Outlook zet zulke ID's zelf om met `POST /api/beta/me/translateExchangeIds`
+  `{InputIds, SourceIdType:"restImmutableEntryId", TargetIdType:"ewsId"}` -> EWS-ID van 152 tekens (`AAMk…`).
+- In de pagina zelf (fetch, XHR én de Performance-lijst) kwam bij label aan/uit en archiveren **geen** UpdateItem of
+  MoveItem langs, wel FindCategoryDetails, FindItem enz. De wijzigende verzoeken gaan dus vermoedelijk via een worker
+  (nog te meten: script plakken in de console-context van de worker).
