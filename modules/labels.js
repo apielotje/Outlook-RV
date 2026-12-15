@@ -277,17 +277,11 @@ Ext.register({
   },
 
   /* Zet de categorie (wil = true/false) of wisselt hem (wil leeg). Geeft de nieuwe stand (true/false) of null.
-   * Eerst achter de schermen via brug.js (hetzelfde verzoek als Outlook: ApplyConversationAction op het gesprek);
-   * lukt dat niet (geen sessie gezien, geen mail-ID, fout van de server), dan zoals vroeger via het menu. */
+   * Bewust via het menu en NIET via brug.js (0.14.0-0.14.2): via de server toont de berichtenlijst het label pas na
+   * de melding van de server (seconden), via het menu werkt Outlook zijn eigen lijst meteen bij (wens gebruiker). */
   async zetCategorie(naam, wil) {
     const { L, aria, eerste, wachtOp, zetWaarde, slaap, melding } = Hulp;
     await wachtOp(() => !this._bezig, 5000);   // inlezen van de categorieën eerst laten afmaken
-    const mailId = Hulp.mailId();
-    if (mailId && wil !== undefined) {
-      const r = await Hulp.api('categorie', { mailId, naam, aan: wil });
-      if (r.ok) return wil;
-      console.debug('[Outlook RV] label via de server lukte niet, nu via het menu:', r.fout);
-    }
     const knop = eerste(document, aria('button', L.categoriseren));
     if (!knop) { melding('Knop "Categoriseren" niet zichtbaar. Zet hem in het lint (tab Start).'); return null; }
     this._bezig = true;

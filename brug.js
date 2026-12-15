@@ -6,7 +6,7 @@
  * tools/meet-api.js, zie docs/outlook-pagina.md "Verzoeken naar de server"). Dit script kijkt mee met de verzoeken
  * van Outlook, onthoudt alleen de headers (met het token van de sessie, alleen in het geheugen) en stuurt daarmee
  * precies hetzelfde verzoek als Outlook:
- *   event 'owt-api' { id, soort: 'categorie', mailId, naam, aan } -> event 'owt-api-antwoord' { id, ok, fout }
+ *   event 'owt-api' { id, soort, … } -> event 'owt-api-antwoord' { id, ok, fout }
  * Eigen CustomEvents op document met een JSON-tekst als detail, GEEN window.postMessage: Outlook heeft een
  * message-luisteraar die elk bericht met JSON.parse leest en gaf dan "[object Object] is not valid JSON" (0.14.0).
  * Een tekst komt ook heel tussen de wereld van de extensie en die van de pagina (een object niet).
@@ -95,34 +95,8 @@
     return j;
   }
 
-  /* Label aan/uit op het gesprek, precies zoals Outlook: ApplyConversationAction met UpdateAlwaysCategorizeRule. */
-  async function categorie({ mailId, naam, aan }) {
-    if (!rest || !owa) throw new Error('nog geen sessie gezien');
-    const id = decodeURIComponent(mailId);
-    const m = await restGet(`/api/v2.0/me/messages/${encodeURIComponent(id)}?$select=ConversationId,ParentFolderId`);
-    if (!m?.ConversationId) throw new Error('geen ConversationId');
-    const actie = {
-      __type: 'ConversationAction:#Exchange',
-      Action: 'UpdateAlwaysCategorizeRule',
-      ConversationId: { __type: 'ItemId:#Exchange', Id: alsEws(m.ConversationId) },
-      ConversationLastSyncTime: new Date().toISOString(),
-      [aan ? 'Categories' : 'CategoriesToRemove']: [naam],
-      ClearCategories: false,
-      ProcessRightAway: true,
-    };
-    if (m.ParentFolderId) {
-      actie.ContextFolderId = { __type: 'TargetFolderId:#Exchange',
-        BaseFolderId: { __type: 'FolderId:#Exchange', Id: await mapAlsEws(m.ParentFolderId) } };
-    }
-    await owaActie('ApplyConversationAction', {
-      __type: 'ApplyConversationActionJsonRequest:#Exchange',
-      Header: { __type: 'JsonRequestHeaders:#Exchange', RequestServerVersion: 'V2018_01_08',
-        TimeZoneContext: { __type: 'TimeZoneContext:#Exchange', TimeZoneDefinition: { __type: 'TimeZoneDefinitionType:#Exchange', Id: 'UTC' } } },
-      Body: { __type: 'ApplyConversationActionRequest:#Exchange', ConversationActions: [actie], ReturnMovedItemIds: false },
-    });
-  }
-
-  const SOORTEN = { categorie };
+  /* Nog geen soorten: labels gaan bewust via het menu (zie labels.js). Volgende stap: To-Do doorsturen en archiveren. */
+  const SOORTEN = {};
 
   document.addEventListener('owt-api', async (e) => {
     let v = null;
