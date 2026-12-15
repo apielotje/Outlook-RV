@@ -100,12 +100,22 @@ Ext.register({
     const bereik = await wachtOp(() => document.getElementById('searchScopeButtonId'), 1500);
     if (bereik) {
       if (!/^(Huidige map|Current folder)$/i.test(bereik.innerText.trim())) {
+        // Het menu Zoekbereik even onzichtbaar (zoals het menu Categoriseren bij labels), anders flitst het op.
+        // visibility:hidden houdt de items klikbaar. Zelfde omlijsting-truc als verbergMenu().
+        if (!document.getElementById('owt-bereik-stil')) {
+          const st = document.createElement('style');
+          st.id = 'owt-bereik-stil';
+          st.textContent = '[role="menu"]:has([role="menuitemradio"]), #fluent-default-layer-host div:has(> [role="menu"] [role="menuitemradio"]) { visibility: hidden !important; }';
+          (document.head || document.documentElement).append(st);
+        }
         bereik.click();
         const keuze = await wachtOp(() => [...document.querySelectorAll('[role="menuitemradio"]')]
-          .find((o) => /^(Huidige map|Current folder)$/i.test(o.innerText.trim())), 1500);
+          .find((o) => /^(Huidige map|Current folder)$/i.test((o.textContent || '').replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim())), 1500);
+        // textContent, geen innerText: die is leeg bij visibility:hidden. Icoontekens en onzichtbare tekens eruit.
         if (keuze) keuze.click();
         else { toets(document.activeElement || document.body, 'Escape'); melding('Keuze "Huidige map" niet gevonden; zoekt in de standaardmap.'); }
-        await slaap(150);
+        await slaap(150);   // sluitanimatie niet laten flitsen
+        document.getElementById('owt-bereik-stil')?.remove();
       }
     }
     // category:"<naam>" + Enter: meteen. (De categorie-suggestie aanklikken kan ook, maar wacht op de server en was

@@ -87,7 +87,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       const m = document.createElement('div'); m.setAttribute('role', 'menu'); m.id = 'bereikmenu';
       for (const t of ['Alle mappen', 'Huidige map', 'Submappen']) {
         const o = document.createElement('div'); o.setAttribute('role', 'menuitemradio'); o.textContent = t;
-        o.addEventListener('click', () => { document.getElementById('searchScopeButtonId').textContent = t; m.remove(); });
+        o.addEventListener('click', () => { window.bereikZicht = getComputedStyle(m).visibility; document.getElementById('searchScopeButtonId').textContent = t; m.remove(); });
         m.append(o);
       }
       document.body.append(m);
@@ -419,6 +419,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   const zoek = await page.evaluate(() => ({ log: zoekLog.join(';'), map: labelMapGeopend }));
   check(zoek.log === 'Huidige map|category:"SOB"' && zoek.map === 0,
     `labels: klik op label in Favorieten zoekt category:"…" in Huidige map, Outlook-map niet geopend (${zoek.log}, map=${zoek.map})`);
+  check(await page.evaluate(() => window.bereikZicht === 'hidden' && !document.getElementById('owt-bereik-stil')),
+    `labels: menu Zoekbereik onzichtbaar tijdens de keuze, daarna weer normaal (zichtbaarheid bij klik: ${await page.evaluate(() => window.bereikZicht)})`);
   await page.click('#folder-inbox > span');
   check(await page.evaluate(() => labelMapGeopend === 0 && zoekLog.length === 1), 'labels: klik op een gewone map blijft gewoon werken');
   // Slepen in Favorieten (Project boven LD) en een label weghalen (SOB): pillen volgen zonder herladen

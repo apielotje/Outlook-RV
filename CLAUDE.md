@@ -74,7 +74,8 @@ zelf bijwerken vanaf deze openbare repo.
   Klik op een label in Favorieten (`favorietKlik`, capture op window, vóór React): opent NIET de categoriemap van
   Outlook (die toont alle mappen) maar zoekt `category:"<naam>"` + Enter (sneller dan de categorie-suggestie aanklikken, die op de server
   wacht), met zoekbereik `#searchScopeButtonId` > "Huidige map"
-  (= de map waar je zat; door de gebruiker bevestigd). Ctrl/Shift-klik laat Outlook zijn gang gaan. Staan er
+  (= de map waar je zat; door de gebruiker bevestigd). Het menu Zoekbereik is tijdens die keuze onzichtbaar
+  (`#owt-bereik-stil`, `visibility:hidden` op `[role=menu]:has([role=menuitemradio])` en zijn omlijsting), anders flitst het op. Ctrl/Shift-klik laat Outlook zijn gang gaan. Staan er
   geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Gegevens > labels blijft voor eigen
   knoppen en kleuren (die staan vooraan).
 - `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een
