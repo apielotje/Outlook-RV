@@ -22,6 +22,10 @@
  * geen UpdateItem/MoveItem). Kies dan bovenin de console, in de keuzelijst waar "top" staat, een worker van Outlook,
  * plak het script daar nog eens en herhaal de stappen. Het script werkt in de pagina en in een worker.
  *
+ * Proef (alleen lezen, console op "top"): plakken, een andere mail in sjablonen aanklikken, dan meetApi.proef().
+ * Vraagt via de REST-API van Outlook de gesprek-ID, de map en het aantal labels van de open mail op, en het ID van
+ * de map Archief. Toont alleen lengtes en beginletters van ID's. Er verandert niets.
+ *
  * Wat er NIET in het rapport komt: tokens, cookies, e-mailadressen, onderwerpen, namen, berichttekst en labelnamen.
  * Teksten worden vervangen door (tekst, lengte N); alleen korte technische woorden (zoals "SendAndSaveCopy" of
  * "item:Categories") blijven staan. Lange ID's worden (id, lengte N) en er staat bij of het het ID uit de adresbalk is.
@@ -151,6 +155,7 @@
   }
 
   /* fetch */
+  let apiHeaders = null;
   const echteFetch = G.fetch;
   G.fetch = function (input, init = {}) {
     const p = echteFetch.apply(this, arguments);
@@ -158,6 +163,16 @@
       const url = typeof input === 'string' ? input : input?.url || String(input);
       const methode = (init.method || input?.method || 'GET').toUpperCase();
       const headers = headersNaarLijst(init.headers || input?.headers);
+      // Voor meetApi.proef(): de echte headers van het laatste REST-verzoek van Outlook, alleen in het geheugen,
+      // nooit in het rapport.
+      if (/\/api\/(v2\.0|beta)\/me\//.test(url) && (init.headers || input?.headers)) {
+        const h = {};
+        const bron = init.headers || input.headers;
+        if (bron instanceof Headers) bron.forEach((w, n) => { h[n] = w; });
+        else if (Array.isArray(bron)) for (const [n, w] of bron) h[n] = w;
+        else Object.assign(h, bron);
+        if (Object.keys(h).some((n) => n.toLowerCase() === 'authorization')) apiHeaders = h;
+      }
       const body = init.body;
       p.then((res) => res.clone().text().then((t) => noteer({ methode, url, headers, body, status: res.status, antwoord: leesJson(t), via: 'fetch' })))
         .catch(() => noteer({ methode, url, headers, body, status: 'fout', antwoord: null, via: 'fetch' }));
@@ -197,6 +212,55 @@
 
   G.meetApi = {
     stap(naam) { stap = String(naam); console.log(`Stap: ${stap}. Doe het nu met de hand.`); },
+
+    /* Alleen lezen, in de pagina (console op "top"): kunnen we met het ID uit de adresbalk de gesprek-ID en de map
+     * van de open mail ophalen, en het ID van de map Archief? Dat is nodig om ApplyConversationAction (labels,
+     * verplaatsen; gemeten in de DataWorker) zelf te sturen. Er verandert niets. Eerst een andere mail aanklikken,
+     * zodat er een REST-verzoek van Outlook langs is gekomen (daar komen de headers vandaan). */
+    async proef() {
+      if (!inPagina) { console.log('meetApi.proef() werkt alleen in de pagina (console op "top").'); return; }
+      if (!apiHeaders) { console.log('Nog geen REST-verzoek van Outlook gezien. Klik een andere mail in sjablonen aan en probeer opnieuw.'); return; }
+      const ids = urlIds();
+      if (!ids.length) { console.log('Open eerst een mail (er moet /id/ in de adresbalk staan).'); return; }
+      const id = ids[1][1];
+      const h = {};
+      for (const [n, w] of Object.entries(apiHeaders)) if (!/^content-(type|length)$/i.test(n)) h[n] = w;
+      const vraag = async (pad) => {
+        try {
+          const res = await echteFetch(location.origin + pad, { headers: h, credentials: 'include' });
+          let j = null;
+          try { j = await res.json(); } catch { /* laten */ }
+          return { status: res.status, j };
+        } catch (e) { return { status: 0, j: { error: { code: String(e?.message || e) } } }; }
+      };
+      const fout = (j) => (j?.error ? `  fout: ${schoonTekst(String(j.error.code || ''), 'code')} ${schoonTekst(String(j.error.message || ''), 'message')}` : '');
+      const uit = [`# API-proef ${new Date().toISOString().slice(0, 10)} ${location.host} (alleen lezen)`, `ID in adresbalk: ${beschrijfId(id)}`];
+      const sel = '$select=ConversationId,ParentFolderId,Categories';
+      for (const [naam, pad] of [
+        ['v2.0 bericht', `/api/v2.0/me/messages/${encodeURIComponent(id)}?${sel}`],
+        ['beta bericht', `/api/beta/me/messages/${encodeURIComponent(id)}?${sel}`],
+      ]) {
+        const { status, j } = await vraag(pad);
+        uit.push(`\n## ${naam}: status ${status}${fout(j)}`);
+        if (status === 200) {
+          uit.push(`ConversationId: ${j.ConversationId ? beschrijfId(j.ConversationId) : 'geen'}`);
+          uit.push(`ParentFolderId: ${j.ParentFolderId ? beschrijfId(j.ParentFolderId) : 'geen'}`);
+          uit.push(`Categories: ${Array.isArray(j.Categories) ? `${j.Categories.length} labels` : 'geen veld'}`);
+          break;
+        }
+      }
+      for (const [naam, pad] of [
+        ['v2.0 map archive', '/api/v2.0/me/mailfolders/archive?$select=Id'],
+        ['beta map archive', '/api/beta/me/mailfolders/archive?$select=Id'],
+      ]) {
+        const { status, j } = await vraag(pad);
+        uit.push(`\n## ${naam}: status ${status}${fout(j)}`);
+        if (status === 200) { uit.push(`Id: ${j.Id ? beschrijfId(j.Id) : 'geen'}`); break; }
+      }
+      const tekst = uit.join('\n');
+      if (typeof copy === 'function') { copy(tekst); console.log('API-proef staat op het klembord.'); }
+      console.log(tekst);
+    },
     klaar() {
       G.fetch = echteFetch;
       if (G.XMLHttpRequest) Object.assign(XO, { open: echt.open, setRequestHeader: echt.set, send: echt.send });

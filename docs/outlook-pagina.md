@@ -233,3 +233,21 @@ Doel: labels, To-Do en archiveren achter de schermen doen (zoals `brug.js` in Si
   bij terugzetten alleen `SetFolderMruConfiguration` (lijst recente mappen, EWS-map-ID's van 116 tekens `AQMk…`) en
   `SaveExtensionSettings`. In de console staat bij de workers een **DataWorker** (outlook.cloud.microsoft) en `sw.js`
   (service worker); de wijzigingen gaan vermoedelijk via DataWorker.
+
+### In de DataWorker (gemeten 2026-12-15)
+De wijzigingen gaan via de **DataWorker** (zelfde `service.svc`, zelfde soort headers, inhoud in `x-owa-urlpostdata`).
+Outlook werkt op **gesprekken**, niet op losse mails:
+- **Label aan:** `ApplyConversationAction` met `ConversationActions: [{ __type: "ConversationAction:#Exchange",
+  Action: "UpdateAlwaysCategorizeRule", ConversationId: { __type: "ItemId:#Exchange", Id: <80 tekens, AAQk…> },
+  ConversationLastSyncTime: <datum>, Categories: [<naam>], ClearCategories: false, ProcessRightAway: true,
+  ContextFolderId: { __type: "TargetFolderId:#Exchange", BaseFolderId: { __type: "FolderId:#Exchange", Id: <map, 120
+  tekens, AQMk…> } } }], ReturnMovedItemIds: false`.
+- **Label uit:** idem, met `CategoriesToRemove: [<naam>]` in plaats van `Categories`.
+- Daarnaast `UpdateMasterCategoryList` met alleen `UpdateCategoryLastTimeUsedList: [<naam>]` (laatst gebruikt; niet
+  nodig om te labelen). Het antwoord bevat wel de hele lijst categorieën met `Color` (getal) en `Id`.
+- **Archiveren:** `ApplyConversationAction` met `Action: "Move"`, `ConversationId`, `ContextFolderId` (huidige map)
+  en `DestinationFolderId` (Archief, 120 tekens `AAMk…`), `ReturnMovedItemIds: true`. Antwoord: `MovedItemIds` met
+  het nieuwe item-ID (68 tekens `AAkA…`, zelfde vorm als in de adresbalk). Header-tijdzone daar `UTC`.
+- Verder in de worker: `GetItem`, `GetConversationItems`, `FindConversation`, `GetFolder` (alleen lezen).
+- Nog onbekend: hoe we vanuit het ID in de adresbalk aan `ConversationId` en de map-ID's komen. Daarvoor is
+  `meetApi.proef()` (alleen lezen, via `/api/v2.0|beta/me/messages/<id>` en `/me/mailfolders/archive`).
