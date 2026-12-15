@@ -251,3 +251,13 @@ Outlook werkt op **gesprekken**, niet op losse mails:
 - Verder in de worker: `GetItem`, `GetConversationItems`, `FindConversation`, `GetFolder` (alleen lezen).
 - Nog onbekend: hoe we vanuit het ID in de adresbalk aan `ConversationId` en de map-ID's komen. Daarvoor is
   `meetApi.proef()` (alleen lezen, via `/api/v2.0|beta/me/messages/<id>` en `/me/mailfolders/archive`).
+
+### API-proef (meetApi.proef(), alleen lezen, 2026-12-15)
+Met de headers van Outlooks eigen REST-verzoek (in de pagina, geen worker nodig):
+- `GET /api/v2.0/me/messages/<ID uit adresbalk, gedecodeerd>?$select=ConversationId,ParentFolderId,Categories` -> 200.
+  ConversationId 80 tekens `AAQk…` (zelfde vorm als in ApplyConversationAction), ParentFolderId 116 tekens `AQMk…`
+  (de ContextFolderId in de worker was 120 tekens: vorm nog niet zeker), Categories aanwezig.
+- `GET /api/v2.0/me/mailfolders/archive?$select=Id` -> 200, 120 tekens `AAMk…` (zelfde vorm als DestinationFolderId
+  bij Archiveren).
+Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met de headers van Outlooks eigen
+`/api/…/me/`-verzoeken; het ID uit de adresbalk werkt direct in de REST-API.
