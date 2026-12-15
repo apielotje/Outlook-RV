@@ -208,7 +208,32 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://outlook.cloud.microsoft' });
-  await ctx.route('https://outlook.cloud.microsoft/**', (r) => r.fulfill({ contentType: 'text/html', body: OUTLOOK }));
+  /* Nagebootste server van Outlook voor brug.js, naar de meting van 2026-12-15 (docs/outlook-pagina.md "Verzoeken
+   * naar de server"): REST-API voor het bericht en ID-omzetting, service.svc voor ApplyConversationAction. */
+  const api = { log: [], fout: false };
+  const apiJson = (r, obj) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(obj) });
+  await ctx.route('https://outlook.cloud.microsoft/**', (r) => {
+    const u = new URL(r.request().url());
+    const h = r.request().headers();
+    if (u.pathname.startsWith('/api/v2.0/me/messages/')) {
+      api.log.push({ soort: 'bericht', auth: h.authorization, pad: u.pathname });
+      return apiJson(r, { ConversationId: 'AAQk-gesprek_1', ParentFolderId: 'AQMk-map_1' });
+    }
+    if (u.pathname === '/api/beta/me/translateExchangeIds') {
+      const b = JSON.parse(r.request().postData() || '{}');
+      api.log.push({ soort: 'vertaal', bron: b.SourceIdType, doel: b.TargetIdType });
+      return apiJson(r, { value: (b.InputIds || []).map((i) => ({ SourceId: i, TargetId: 'EWS-MAP' })) });
+    }
+    if (u.pathname === '/owa/service.svc') {
+      let inhoud = null;
+      try { inhoud = JSON.parse(decodeURIComponent(h['x-owa-urlpostdata'] || '')); } catch { /* geen inhoud */ }
+      api.log.push({ soort: 'owa', actie: u.searchParams.get('action'), kopActie: h.action, auth: h.authorization,
+        sessie: h['x-owa-sessionid'], trace: h.traceparent, inhoud });
+      const klasse = api.fout ? 'Error' : 'Success';
+      return apiJson(r, { Body: { ResponseMessages: { Items: [{ ResponseClass: klasse, ResponseCode: api.fout ? 'ErrorAccessDenied' : 'NoError' }] } } });
+    }
+    return r.fulfill({ contentType: 'text/html', body: OUTLOOK });
+  });
 
   // Nagebootste GitHub (openbare repo): main heeft versie 9.9.9.
   const gitHash = (t) => crypto.createHash('sha1').update(`blob ${Buffer.byteLength(t)}\0${t}`).digest('hex');
@@ -569,6 +594,47 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     'label: Project erop, LD eraf (gekleurd = erop, grijs = eraf)');
   check(await page.evaluate(() => document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
       && !document.getElementById('owt-label-stil')), 'label: menu na meerdere labels dicht');
+
+  // Labelen achter de schermen (brug.js): eerst doet "Outlook" zelf een REST- en een service.svc-verzoek, daarvan
+  // onthoudt de brug de headers. Dan gaat een klik op een pil als ApplyConversationAction naar de server, zonder menu.
+  await page.evaluate(() => Promise.all([
+    fetch('/api/beta/me/translateExchangeIds', { method: 'POST', headers: { authorization: 'Bearer nep', 'x-anchormailbox': 'a', 'content-type': 'application/json' }, body: '{}' }),
+    fetch('/owa/service.svc?action=FindCategoryDetails&app=Mail', { method: 'POST', headers: { authorization: 'Bearer nep', action: 'FindCategoryDetails', 'x-owa-sessionid': 's1', traceparent: 't', 'x-owa-urlpostdata': '%7B%7D' } }),
+  ]));
+  api.log.length = 0;
+  await page.evaluate(() => { geklikt.length = 0; });
+  await page.click('.owt-pil[data-naam="LD"]');   // LD stond uit: aan
+  await page.waitForTimeout(800);
+  const owaAan = api.log.find((l) => l.soort === 'owa' && l.actie === 'ApplyConversationAction');
+  const actieAan = owaAan?.inhoud?.Body?.ConversationActions?.[0] || {};
+  check(owaAan && owaAan.kopActie === 'ApplyConversationAction' && owaAan.auth === 'Bearer nep' && owaAan.sessie === 's1' && !owaAan.trace
+      && actieAan.Action === 'UpdateAlwaysCategorizeRule' && JSON.stringify(actieAan.Categories) === '["LD"]'
+      && actieAan.ConversationId?.Id === 'AAQk/gesprek+1' && actieAan.ContextFolderId?.BaseFolderId?.Id === 'EWS-MAP'
+      && actieAan.ProcessRightAway === true && actieAan.ClearCategories === false,
+    `label via server: ApplyConversationAction zoals Outlook (actie=${actieAan.Action}, cat=${JSON.stringify(actieAan.Categories)}, gesprek=${actieAan.ConversationId?.Id}, map=${actieAan.ContextFolderId?.BaseFolderId?.Id})`);
+  check(api.log.some((l) => l.soort === 'bericht' && l.auth === 'Bearer nep' && l.pad.endsWith('/AAMk%3D'))
+      && api.log.some((l) => l.soort === 'vertaal' && l.bron === 'restId' && l.doel === 'ewsId'),
+    'label via server: gesprek en map opgehaald met het ID uit de adresbalk, map-ID omgezet zoals Outlook');
+  check(await page.evaluate(() => geklikt.length === 0 && document.querySelector('[aria-label="Lint"] [aria-label="Categoriseren"]').getAttribute('aria-expanded') === 'false'
+      && document.querySelector('.owt-pil[data-naam="LD"]').getAttribute('aria-pressed') === 'true'),
+    `label via server: menu Categoriseren niet geopend, pil LD gekleurd (menu-klikken: ${await page.evaluate(() => geklikt.length)})`);
+  api.log.length = 0;
+  await page.click('.owt-pil[data-naam="SOB"]');  // SOB stond aan: uit
+  await page.waitForTimeout(800);
+  const actieUit = api.log.find((l) => l.actie === 'ApplyConversationAction')?.inhoud?.Body?.ConversationActions?.[0] || {};
+  check(JSON.stringify(actieUit.CategoriesToRemove) === '["SOB"]' && !actieUit.Categories
+      && await page.evaluate(() => document.querySelector('.owt-pil[data-naam="SOB"]').getAttribute('aria-pressed') === 'false'),
+    `label via server: uitzetten met CategoriesToRemove (${JSON.stringify(actieUit.CategoriesToRemove)})`);
+  // Fout van de server: terugvallen op het menu
+  api.fout = true;
+  await page.evaluate(() => { geklikt.length = 0; });
+  await page.click('.owt-pil[data-naam="Project"]');   // Project stond aan: uit
+  await page.waitForTimeout(1500);
+  check(await page.evaluate(() => geklikt.some((k) => k.naam === 'Project') && !opMail.has('Project')
+      && document.querySelector('.owt-pil[data-naam="Project"]').getAttribute('aria-pressed') === 'false'
+      && !document.getElementById('owt-label-stil')),
+    `label: server geeft een fout -> toch gezet via het menu (menu-klikken: ${await page.evaluate(() => geklikt.map((k) => k.naam).join(','))})`);
+  api.fout = false;
 
   // Focus-modus: smaller met alleen iconen, account verborgen
   await page.click('.owt-sec-focus .owt-btn');

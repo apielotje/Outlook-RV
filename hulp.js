@@ -215,7 +215,25 @@
     return s;
   }
 
+  /* Vraag aan brug.js (draait in de pagina zelf): stuurt hetzelfde verzoek als Outlook naar Outlooks eigen server.
+   * Geeft { ok, fout }. Geen antwoord binnen max ms = { ok: false }, zodat de module kan terugvallen op klikken. */
+  let apiNr = 0;
+  function api(soort, gegevens = {}, max = 8000) {
+    const id = `owt-${Date.now()}-${++apiNr}`;
+    return new Promise((klaar) => {
+      const timer = setTimeout(() => { window.removeEventListener('message', luister); klaar({ ok: false, fout: 'geen antwoord' }); }, max);
+      function luister(e) {
+        if (e.source !== window || e.data?.type !== 'owt-api-antwoord' || e.data.id !== id) return;
+        clearTimeout(timer);
+        window.removeEventListener('message', luister);
+        klaar({ ok: !!e.data.ok, fout: e.data.fout || '' });
+      }
+      window.addEventListener('message', luister);
+      window.postMessage({ type: 'owt-api', id, soort, ...gegevens }, location.origin);
+    });
+  }
+
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg, icoon };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg, icoon, api };
 })();

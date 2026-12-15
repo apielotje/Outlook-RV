@@ -16,6 +16,14 @@ zelf bijwerken vanaf deze openbare repo.
   Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels,
   To-Do, deeplink) en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een
   eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
+- `brug.js` (world MAIN, document_start; zelfde idee als Simulise-RV): kijkt mee met Outlooks eigen fetch-verzoeken
+  en onthoudt alleen de headers (token, in het geheugen) van `/api/(v2.0|beta)/me/…` en `/owa/service.svc`. Stuurt
+  op verzoek (`Hulp.api(soort, …)` via postMessage `owt-api`/`owt-api-antwoord`) hetzelfde verzoek als Outlook.
+  Nu alleen `categorie`: REST `GET /api/v2.0/me/messages/<ID uit adresbalk>` (ConversationId, ParentFolderId),
+  map-ID via `translateExchangeIds` restId->ewsId, dan `ApplyConversationAction` met `UpdateAlwaysCategorizeRule`
+  en `Categories`/`CategoriesToRemove` op het **gesprek**, zoals Outlook (keuze gebruiker), inhoud in de header
+  `x-owa-urlpostdata`. Gemeten in docs/outlook-pagina.md "Verzoeken naar de server". Lukt het niet, dan valt de
+  module terug op klikken. Labelnamen gaan alleen naar Outlooks eigen server, zoals bij klikken.
 - `modules/lint.js` (niet in MODULES, altijd aan): eigen lint-tab "RV" vóór Start (`#tablist`), staat standaard aan;
   verbergt de native lintinhoud via `html[data-owt-rv]` en toont de slanke RV-balk. Een klik op een native tab zet
   hem weer uit. Op RV verbergt stijl.css de actieve opmaak van de native tabs; hun `aria-selected` NIET aanpassen
@@ -53,7 +61,7 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
   native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
   mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.
-  Klikken in een rij (`categorie(naam, wil)`). Het zetten zelf: klikt native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
+  Klikken in een rij (`categorie(naam, wil)`). Het zetten zelf: eerst achter de schermen via `brug.js` (zie daar); anders klikt het native Categoriseren (lint), dan `[role=menuitemcheckbox]` met die naam (aria-label/tekst);
   anders zoekveld in het menu. Nog eens klikken = weghalen. Het menu én zijn omlijsting zijn tijdens die klik
   onzichtbaar (`visibility:hidden` via `#owt-label-stil`), zodat labelen direct lijkt. Outlook laat het menu na een
   keuze open: `sluitMenu()` klikt de knop nog eens en wacht op `aria-expanded="false"`. Leest de labels bij elke paginalading uit
