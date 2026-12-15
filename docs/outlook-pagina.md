@@ -229,3 +229,7 @@ Doel: labels, To-Do en archiveren achter de schermen doen (zoals `brug.js` in Si
 - In de pagina zelf (fetch, XHR én de Performance-lijst) kwam bij label aan/uit en archiveren **geen** UpdateItem of
   MoveItem langs, wel FindCategoryDetails, FindItem enz. De wijzigende verzoeken gaan dus vermoedelijk via een worker
   (nog te meten: script plakken in de console-context van de worker).
+- Tweede meting (zelfde dag, weer in de pagina): bij label aan, archiveren en terugzetten opnieuw geen UpdateItem/MoveItem;
+  bij terugzetten alleen `SetFolderMruConfiguration` (lijst recente mappen, EWS-map-ID's van 116 tekens `AQMk…`) en
+  `SaveExtensionSettings`. In de console staat bij de workers een **DataWorker** (outlook.cloud.microsoft) en `sw.js`
+  (service worker); de wijzigingen gaan vermoedelijk via DataWorker.
