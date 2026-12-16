@@ -92,8 +92,8 @@ zelf bijwerken vanaf deze openbare repo.
   wacht), met zoekbereik `#searchScopeButtonId` > "Huidige map"
   (= de map waar je zat; door de gebruiker bevestigd). Het menu Zoekbereik is tijdens die keuze onzichtbaar
   (`#owt-bereik-stil`, `visibility:hidden` op `[role=menu]:has([role=menuitemradio])` en zijn omlijsting), anders flitst het op. Ctrl/Shift-klik laat Outlook zijn gang gaan. Staan er
-  geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Gegevens > labels blijft voor eigen
-  knoppen en kleuren (die staan vooraan).
+  geen labels bij Favorieten, dan één keer per dag uit het menu Categoriseren. Opgeslagen `gegevens.labels` (eigen knoppen
+  en kleuren) staan vooraan; bewerken in het paneel kan niet meer (0.16.0).
 - `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
@@ -112,7 +112,10 @@ zelf bijwerken vanaf deze openbare repo.
   tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
-- `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen, met per (sub)groep een schakelaar die alles
+  in één keer aan/uit zet (half aan = tussenstand). Sectie Gegevens (JSON) is weg sinds 0.16.0 (gebruiker: overbodig);
+  de opgeslagen `gegevens` blijven werken, maar borden/labels/verbergen/focusSelectors zijn niet meer in het paneel te
+  bewerken (links via het To-Do-icoon, templates via de modal). Bijwerken = statuskaart (icoon + één knop), de rest onder Meer.
   `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
   `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
 - **Mail in een nieuw venster**: Outlook vult een about:blank-venster vanuit het hoofdvenster; manifest heeft daarom

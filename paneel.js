@@ -1,7 +1,8 @@
 /* Zijpaneel: een schakelaar per module uit modules.js, in inklapbare groepen en subgroepen. Wijzigingen gaan direct
  * naar chrome.storage.sync; kern.js in de open Outlook-tabbladen hoort dat en zet de module aan of uit.
  * Standaard is alles ingeklapt; wat open staat, staat in chrome.storage.local `paneelOpen`. Elke groep en subgroep
- * toont hoeveel modules er aangevinkt zijn. */
+ * toont hoeveel modules er aangevinkt zijn, en een schakelaar om alles in die (sub)groep in één keer aan of uit te
+ * zetten (alles aan -> alles uit, anders alles aan; half aan = tussenstand). */
 (async () => {
   const [inst, { paneelOpen = {} }] = await Promise.all([
     chrome.storage.sync.get(globalThis.STANDAARD),
@@ -25,6 +26,23 @@
     const tel = document.createElement('span');
     tel.className = 'ext-tel';
     s.append(tel);
+    const schakel = document.createElement('span');
+    schakel.className = 'ext-schakel';
+    schakel.setAttribute('role', 'switch');
+    schakel.tabIndex = 0;
+    schakel.title = `Alles in ${naam} aan of uit`;
+    const wissel = (e) => {
+      e.preventDefault(); e.stopPropagation();   // niet de groep in- of uitklappen
+      const vakken = [...s.parentElement.querySelectorAll('label input[type=checkbox]')];
+      const wil = !vakken.every((v) => v.checked);
+      const nieuw = {};
+      for (const v of vakken) { v.checked = wil; nieuw[v.dataset.sleutel] = wil; }
+      chrome.storage.sync.set(nieuw);
+      werkTellers();
+    };
+    schakel.addEventListener('click', wissel);
+    schakel.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') wissel(e); });
+    s.append(schakel);
     if (uitleg) { const u = document.createElement('small'); u.textContent = uitleg; s.append(u); }
     return s;
   }
@@ -34,6 +52,7 @@
     const vak = document.createElement('input');
     vak.type = 'checkbox';
     vak.checked = inst[m.sleutel] !== false;
+    vak.dataset.sleutel = m.sleutel;
     vak.onchange = () => { chrome.storage.sync.set({ [m.sleutel]: vak.checked }); werkTellers(); };
     const tekst = document.createElement('span');
     tekst.textContent = m.naam;
@@ -50,6 +69,8 @@
       const aan = [...vakken].filter((v) => v.checked).length;
       const tel = d.querySelector(':scope > summary .ext-tel');
       if (tel) tel.textContent = `${aan}/${vakken.length}`;
+      const sch = d.querySelector(':scope > summary .ext-schakel');
+      if (sch) sch.setAttribute('aria-checked', aan === vakken.length ? 'true' : aan ? 'mixed' : 'false');
     }
   }
 

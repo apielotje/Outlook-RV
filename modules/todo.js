@@ -22,7 +22,7 @@ Ext.register({
     const menu = el('div', { class: 'owt-menu', role: 'menu', hidden: '' });
     const borden = todo.borden || [];
     const links = todo.links || [];
-    if (!borden.length && !links.length) menu.append(el('div', { class: 'owt-menu-leeg', text: 'Nog geen To-Do linkjes. Voeg ze toe via het To-Do-icoon in de RV-balk of in het zijpaneel (Gegevens).' }));
+    if (!borden.length && !links.length) menu.append(el('div', { class: 'owt-menu-leeg', text: 'Nog geen To-Do linkjes. Voeg ze toe via het To-Do-icoon in de RV-balk.' }));
     for (const bord of borden) {
       menu.append(el('div', { class: 'owt-menu-groep', text: bord.naam }));
       for (const lijst of bord.lijsten || []) {

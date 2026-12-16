@@ -844,18 +844,28 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await pn.locator('#lijst input[type=checkbox]').count() === 6, 'zijpaneel: een schakelaar per module');
   check(await pn.locator('#lijst details.ext-groep').count() === 3, 'zijpaneel: drie groepen');
 
-  // Gegevens: labels wijzigen werkt direct in Outlook; ongeldige JSON wordt geweigerd
-  await pn.evaluate(() => { document.querySelector('#gegevens details[data-sleutel="labels"]').open = true; });
-  const labelsVak = pn.locator('#gegevens details[data-sleutel="labels"] textarea');
-  await labelsVak.fill('[{ "naam": "Nieuw", "kleur": "#000" }]');
-  await pn.click('#gg-bewaar');
-  check(await wachtOp('#gg-melding', 'Opgeslagen'), 'gegevens opgeslagen');
-  await page.waitForFunction(() => document.querySelector('.owt-kopbalk')?.textContent.includes('Nieuw'), null, { timeout: 3000 }).catch(() => {});
-  check((await page.locator('.owt-kopbalk').textContent()).includes('Nieuw'), 'nieuw label staat direct in de kop bij de mail');
-  await labelsVak.fill('[{ kapot');
-  await pn.click('#gg-bewaar');
-  check(await wachtOp('#gg-melding', 'Labels'), 'ongeldige JSON geweigerd met melding');
-  check(await pn.locator('#todo-voorbeeld').textContent() === 'Werk › Backlog: todo+18-62@voorbeeld.nl', 'voorbeeld van het To-Do adres');
+  // Gegevens-sectie is weg (gebruiker: overbodig); opgeslagen gegevens blijven werken
+  check(await pn.locator('#gegevens').count() === 0, 'zijpaneel: geen sectie Gegevens meer');
+
+  // Schakelaar per groep: alles in één keer uit en weer aan, zonder de groep in te klappen
+  {
+    const g = pn.locator('#lijst details.ext-groep').first();
+    const sch = g.locator(':scope > summary .ext-schakel');
+    const staat = () => g.evaluate((d) => ({ open: d.open, sch: d.querySelector(':scope > summary .ext-schakel').getAttribute('aria-checked'),
+      aan: [...d.querySelectorAll('label input')].filter((v) => v.checked).length, n: d.querySelectorAll('label input').length }));
+    const voor = await staat();
+    await sch.click();
+    const na1 = await staat();
+    const sync1 = await pn.evaluate(() => chrome.storage.sync.get(null));
+    await sch.click();
+    const na2 = await staat();
+    check(voor.sch === 'true' && na1.aan === 0 && na1.sch === 'false' && na2.aan === na2.n && na2.sch === 'true' && na1.open === voor.open
+      && Object.values(sync1).filter((v) => v === false).length >= na1.n,
+      `zijpaneel: groepsschakelaar zet alles uit en weer aan (${JSON.stringify({ voor, na1, na2 })})`);
+    await g.evaluate((d) => d.querySelector('label input').click());
+    check((await staat()).sch === 'mixed', 'zijpaneel: groep half aan = schakelaar in tussenstand');
+    await g.evaluate((d) => d.querySelector('label input').click());
+  }
 
   // ---------- Diagnose: rapport voor Claude (zelftest, modules, logboek), zonder adressen of ID's ----------
   check(await wachtOp('#dg-status', 'in het logboek'), 'diagnose: paneel toont het aantal meldingen in het logboek');
@@ -882,6 +892,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   ghVragen.length = 0;
   await pn.click('#bw-doe');
   check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'nieuwe versie gevonden');
+  check(await pn.locator('#bw-kaart').getAttribute('data-staat') === 'nieuw' && await pn.locator('#bw-kaart .bw-icoon svg').count() === 1,
+    'bijwerken: statuskaart oranje met pijl bij een nieuwe versie');
   check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet');
   check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
 

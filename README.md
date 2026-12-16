@@ -13,7 +13,7 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
 4. Er opent vanzelf een welkomstpagina: klik **Map kiezen** en kies dezelfde map. Eén keer; daarna werkt de
    extensie zichzelf bij.
 5. Open Outlook. Het zijpaneel open je met de knop **⚙** in de RV-tab van het lint, of met het icoon
-   van de extensie. Vul bij **Gegevens** je borden, lijsten en templates in. De categorieën die je in Outlook hebt
+   van de extensie. De categorieën die je in Outlook hebt
    aangemaakt, gebruikt de extensie automatisch als labels.
 
 ## Functies
@@ -71,7 +71,7 @@ Er wordt nooit iets verwijderd. Met git kan het ook: `git pull` en dan ↻ bij d
 | `hulp.js` | `Hulp`: aria-labels (NL/EN), gedeelde balken, melding, React-invoer |
 | `start.js` | Start alles (staat als laatste in het manifest) |
 | `stijl.css` | Verberg-lijst en stijl van de eigen knoppen |
-| `paneel.html/.js` + `gegevens.js` + `diagnose.js` | Zijpaneel: schakelaars per module, de gegevens en het diagnoserapport |
+| `paneel.html/.js` + `diagnose.js` + `bijwerken.js` | Zijpaneel: schakelaars per module en per groep, diagnoserapport, bijwerken |
 | `background.js` | Opent het zijpaneel; controleert elk uur op updates |
 | `github.js` / `bijwerken.js` / `map.js` | Zelf bijwerken vanaf GitHub |
 | `welkom.html/.js` | Welkomstpagina: extensiemap aanwijzen |
