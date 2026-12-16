@@ -38,8 +38,14 @@
         const h = headersVan(input, init);
         if (h.authorization) {
           const u = new URL(url, location.href);
-          if (u.origin === location.origin && /^\/api\/(v2\.0|beta)\/me\//.test(u.pathname)) rest = h;
+          if (u.origin === location.origin && /^\/api\/(v2\.0|beta)\/me\//.test(u.pathname)) {
+            const eerste = !rest;
+            rest = h;
+            // Eerste sessie gezien (REST of service.svc): laat het weten (teller.js telt dan meteen, niet pas na 10 s).
+            if (eerste) setTimeout(() => document.dispatchEvent(new CustomEvent('owt-brug-sessie')), 0);
+          }
           if (u.origin === location.origin && u.pathname.endsWith('/owa/service.svc')) {
+            if (!owa) setTimeout(() => document.dispatchEvent(new CustomEvent('owt-brug-sessie')), 0);
             owa = Object.fromEntries(Object.entries(h).filter(([n]) => !NIET_OVER.test(n)));
           }
         }
@@ -95,15 +101,50 @@
     return j;
   }
 
+  /* Tellen via service.svc (gemeten 2026-12-16): één FindItem op Postvak IN met per mail alleen Categories en
+   * ConversationId (52 mails in 42 ms). De OWA-sessie is er direct na het laden, de REST-sessie vaak pas na het openen
+   * van een mail. Geeft { naam-in-kleine-letters: Set(ConversationId) } en of alles binnen is. */
+  async function categorieGesprekkenOwa() {
+    const kop = { __type: 'JsonRequestHeaders:#Exchange', RequestServerVersion: 'V2018_01_08',
+      TimeZoneContext: { __type: 'TimeZoneContext:#Exchange', TimeZoneDefinition: { __type: 'TimeZoneDefinitionType:#Exchange', Id: 'W. Europe Standard Time' } } };
+    const per = new Map();
+    let offset = 0, compleet = false;
+    for (let pagina = 0; !compleet && pagina < 5; pagina++) {
+      const j = await owaActie('FindItem', { __type: 'FindItemJsonRequest:#Exchange', Header: kop, Body: {
+        __type: 'FindItemRequest:#Exchange', ParentFolderIds: [{ __type: 'DistinguishedFolderId:#Exchange', Id: 'inbox' }],
+        ItemShape: { __type: 'ItemResponseShape:#Exchange', BaseShape: 'IdOnly', AdditionalProperties: [
+          { __type: 'PropertyUri:#Exchange', FieldURI: 'item:Categories' }, { __type: 'PropertyUri:#Exchange', FieldURI: 'item:ConversationId' }] },
+        Traversal: 'Shallow', Paging: { __type: 'IndexedPageView:#Exchange', BasePoint: 'Beginning', Offset: offset, MaxEntriesReturned: 1000 } } });
+      const map = j?.Body?.ResponseMessages?.Items?.[0]?.RootFolder || {};
+      const items = map.Items || [];
+      for (const it of items) for (const c of it.Categories || []) {
+        const k = String(c).toLowerCase();
+        if (!per.has(k)) per.set(k, new Set());
+        per.get(k).add(it.ConversationId?.Id);
+      }
+      offset += items.length;
+      compleet = map.IncludesLastItemInRange !== false || !items.length;
+    }
+    return { per, compleet };
+  }
+
   /* Labels zetten gaat bewust via het menu (zie labels.js). Hier alleen lezen. */
   const SOORTEN = {
-    /* Aantal gesprekken per categorie in Postvak IN (modules/teller.js). Vraagt alleen ConversationId op, geen inhoud.
-     * Gemeten 2026-12-16: REST-filter Categories/any werkt, ±80 ms per label; telt unieke ConversationId's (een
-     * gesprek kan meer mails hebben). Hooguit 4 pagina's van 500 mails per label; meer = "meer: true". */
+    /* Aantal gesprekken per categorie in Postvak IN (modules/teller.js); alleen categorieën en ConversationId's, geen
+     * inhoud. Eerst via service.svc (één verzoek, sessie direct na laden), anders REST (per label het filter
+     * Categories/any, ±80 ms per label; hooguit 4 pagina's van 500). Unieke ConversationId's = gesprekken.
+     * Antwoord: { bron, tellers: { naam: { n, meer } } }. */
     async labelTellers({ namen }) {
-      if (!rest) throw new Error('geen-rest');
-      const uit = {};
-      for (const naam of (Array.isArray(namen) ? namen : []).slice(0, 30)) {
+      const lijst = (Array.isArray(namen) ? namen : []).slice(0, 30);
+      if (owa) {
+        try {
+          const { per, compleet } = await categorieGesprekkenOwa();
+          return { bron: 'owa', tellers: Object.fromEntries(lijst.map((n) => [n, { n: per.get(String(n).toLowerCase())?.size || 0, meer: !compleet }])) };
+        } catch (e) { if (!rest) throw e; }
+      }
+      if (!rest) throw new Error('geen-sessie');
+      const tellers = {};
+      for (const naam of lijst) {
         const filter = `Categories/any(c:c eq '${String(naam).replace(/'/g, "''")}')`;
         let pad = `/api/v2.0/me/mailfolders/inbox/messages?$filter=${encodeURIComponent(filter)}&$select=ConversationId&$top=500`;
         const ids = new Set();
@@ -115,9 +156,9 @@
           const volgende = j?.['@odata.nextLink'];
           pad = volgende ? (() => { const u = new URL(volgende, location.origin); return u.pathname + u.search; })() : null;
         }
-        uit[naam] = { n: ids.size, meer: !!pad };
+        tellers[naam] = { n: ids.size, meer: !!pad };
       }
-      return uit;
+      return { bron: 'rest', tellers };
     },
   };
 

@@ -1,7 +1,7 @@
 /* Tellers in de mappenlijst.
  * - Rechts naast elk label in Favorieten: het aantal GESPREKKEN met dat label in Postvak IN (wens gebruiker: wat je in
- *   de lijst ziet, niet de losse mails). Via brug.js (soort labelTellers, REST met Outlooks eigen sessie; alleen
- *   ConversationId's, geen inhoud, niets bewaard). Het getal staat als attribuut data-owt-teller op de treeitem en
+ *   de lijst ziet, niet de losse mails). Via brug.js (soort labelTellers: één FindItem via service.svc, anders REST;
+ *   alleen categorieën en ConversationId's, geen inhoud, niets bewaard). Het getal staat als attribuut data-owt-teller op de treeitem en
  *   stijl.css toont het met ::after (overleeft het opnieuw tekenen bij hover beter dan een eigen span).
  * - Postvak IN met meer dan VOL items: Outlooks eigen getal ("[52]", gemeten 2026-12-16; het aantal staat ook in de
  *   title "Postvak IN - 52 items (0 ongelezen)") wordt rood, en hooguit eens per MELD_MS een melding om op te ruimen.
@@ -17,6 +17,9 @@ Ext.register({
     this._url = location.href;
     this._stop = Ext.volg(() => this.zet());
     this._interval = setInterval(() => this.haal(), 60 * 1000);
+    // brug.js meldt de eerste sessie: meteen tellen (zie haal(), 'geen-sessie').
+    this._sessie = () => this.straks(0);
+    document.addEventListener('owt-brug-sessie', this._sessie);
     this.haal();
   },
 
@@ -89,13 +92,13 @@ Ext.register({
     const a = await Hulp.api('labelTellers', { namen }, 15000);
     this._bezig = false;
     if (!a.ok) {
-      // Nog geen REST-verzoek van Outlook gezien: dan kan de brug nog niet vragen; straks nog eens.
-      if (a.fout === 'geen-rest') { this.straks(10000); return; }
+      // Nog geen verzoek van Outlook gezien (geen sessie): dan kan de brug nog niet vragen; straks nog eens.
+      if (a.fout === 'geen-sessie') { this.straks(10000); return; }
       Hulp.log('teller', 'TELLER-OPHALEN', { fout: String(a.fout).slice(0, 40) });
       return;
     }
     const tel = {};
-    for (const [naam, r] of Object.entries(a.data || {})) if (r?.n) tel[naam.toLowerCase()] = r.meer ? `${r.n}+` : String(r.n);
+    for (const [naam, r] of Object.entries(a.data?.tellers || {})) if (r?.n) tel[naam.toLowerCase()] = r.meer ? `${r.n}+` : String(r.n);
     this._tel = tel;
     this.zet();
   },
@@ -105,6 +108,7 @@ Ext.register({
     clearInterval(this._interval);
     clearTimeout(this._straks);
     clearTimeout(this._nog);
+    document.removeEventListener('owt-brug-sessie', this._sessie);
     document.querySelectorAll('[data-owt-teller]').forEach((n) => n.removeAttribute('data-owt-teller'));
     document.querySelectorAll('[data-owt-vol]').forEach((n) => n.removeAttribute('data-owt-vol'));
     document.getElementById('owt-opruim')?.remove();

@@ -30,7 +30,7 @@ zelf bijwerken vanaf deze openbare repo.
   en onthoudt alleen de headers (token, in het geheugen) van `/api/(v2.0|beta)/me/…` en `/owa/service.svc`. Stuurt
   op verzoek (`Hulp.api(soort, …)` via CustomEvents `owt-api`/`owt-api-antwoord` op document, detail = JSON-tekst; NIET
   window.postMessage: Outlook leest elk message-bericht met JSON.parse en gooide dan fouten, 0.14.0) hetzelfde verzoek als Outlook.
-  Soort `labelTellers` (alleen lezen, voor teller.js). Hulpjes klaar: `restGet` (REST met Outlooks headers), `mapAlsEws` (translateExchangeIds restId->ewsId),
+  Soort `labelTellers` (alleen lezen, voor teller.js; service.svc FindItem, anders REST). Hulpjes klaar: `restGet` (REST met Outlooks headers), `mapAlsEws` (translateExchangeIds restId->ewsId),
   `owaActie` (service.svc, inhoud in de header `x-owa-urlpostdata`, zoals Outlook). Nog geen soorten: bedoeld voor
   To-Do doorsturen en archiveren (archiveren = `ApplyConversationAction` `Move`, gemeten). Gemeten in
   docs/outlook-pagina.md "Verzoeken naar de server".
@@ -112,11 +112,13 @@ zelf bijwerken vanaf deze openbare repo.
   background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het
   tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
 - `modules/teller.js` (0.17.0): naast elk label in Favorieten het aantal GESPREKKEN met dat label in Postvak IN (wens
-  gebruiker: wat je in de lijst ziet). Via `brug.js` soort `labelTellers` (REST, `$select=ConversationId`, unieke
-  gesprekken tellen; gemeten 2026-12-16 ±80 ms per label). Getal als `data-owt-teller` op de treeitem, getoond met
+  gebruiker: wat je in de lijst ziet). Via `brug.js` soort `labelTellers`: één `FindItem` via service.svc op Postvak IN
+  met alleen `item:Categories` en `item:ConversationId` (gemeten 2026-12-16: 52 mails in 42 ms; de OWA-sessie is er direct
+  na het laden), anders REST per label (`$select=ConversationId`). Unieke gesprekken tellen. De brug stuurt
+  `owt-brug-sessie` bij de eerste sessie, dan telt teller.js meteen. Getal als `data-owt-teller` op de treeitem, getoond met
   `::after` (stijl.css); `Ext.volg` zet het terug na opnieuw tekenen. Ververst bij laden, 2 s na een URL-wissel, na een
   labelwijziging op de open mail (`Hulp.categorieen()`, 1,5 en 5 s) en elke minuut. Bij hover zet Outlook rechts "…"
-  (32px, 7px van de rand): getal dan op right 44px; zonder REST-headers (Outlook deed nog geen REST-verzoek) elke 10 s opnieuw. Postvak IN: aantal uit de
+  (32px, 7px van de rand): getal dan op right 44px; zonder sessie (`geen-sessie`) elke 10 s opnieuw. Postvak IN: aantal uit de
   `title` "Postvak IN - 52 items (0 ongelezen)" (gemeten; het zichtbare getal is een span "[52]"); boven 30 rood
   (`data-owt-vol`) en hooguit eens per 2 uur de melding `#owt-opruim` ("Ruben, je inbox heeft meer dan 30 mails…",
   wens gebruiker; tijd in chrome.storage.local `opruimMelding`).

@@ -332,3 +332,10 @@ Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met d
   Categories/any(c:c eq '<naam>')&$select=ConversationId&$top=500` -> 200, ±80 ms per label. Unieke ConversationId's =
   gesprekken (in deze meting bv. 19 mails = 14 gesprekken). Outlook doet niet direct na het laden een REST-verzoek; na
   het openen van een mail wel (dan heeft de brug headers).
+- **Tellen via service.svc** (zelfde dag): `FindItem` met `ParentFolderIds: [DistinguishedFolderId inbox]`,
+  `ItemShape: IdOnly + AdditionalProperties item:Categories, item:ConversationId`, `Paging IndexedPageView` (max 1000) ->
+  alle 52 mails in 42 ms, met `TotalItemsInView` en `IncludesLastItemInRange`; LD gaf 15 gesprekken, gelijk aan REST.
+  De OWA-sessie (headers van service.svc) is er direct na het laden; REST vaak pas na het openen van een mail.
+  Niet bruikbaar: `FindConversation` met een restriction op categorieën (`item:Categories` geeft 0, conversation-velden
+  geven ErrorUnsupportedPathForQuery; zonder filter wel: 32 gesprekken in Postvak IN) en `FindCategoryDetails`
+  (`ItemCount`/`UnreadCount` per categorie voor de hele mailbox, losse mails).

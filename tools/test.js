@@ -286,6 +286,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       api.log.push({ soort: 'owa', actie: u.searchParams.get('action'), kopActie: h.action, auth: h.authorization,
         sessie: h['x-owa-sessionid'], trace: h.traceparent, inhoud });
       const klasse = api.fout ? 'Error' : 'Success';
+      // Tellers (brug.js labelTellers): FindItem op Postvak IN met alleen Categories en ConversationId (gemeten 2026-12-16)
+      if (u.searchParams.get('action') === 'FindItem') {
+        const mails = [['LD', 'g1'], ['LD', 'g1'], ['LD', 'g2'], ['Project', 'g3'], [null, 'g4']];
+        return apiJson(r, { Body: { ResponseMessages: { Items: [{ ResponseClass: 'Success', ResponseCode: 'NoError', RootFolder: {
+          TotalItemsInView: mails.length, IncludesLastItemInRange: true,
+          Items: mails.map(([c, g], i) => ({ ItemId: { Id: 'i' + i }, ConversationId: { Id: g }, ...(c ? { Categories: [c] } : {}) })) } }] } } });
+      }
       return apiJson(r, { Body: { ResponseMessages: { Items: [{ ResponseClass: klasse, ResponseCode: api.fout ? 'ErrorAccessDenied' : 'NoError' }] } } });
     }
     // Tellers (brug.js labelTellers): berichten in Postvak IN met een categorie, alleen ConversationId (gemeten 2026-12-16)
@@ -716,6 +723,12 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     fetch('/api/beta/me/translateExchangeIds', { method: 'POST', headers: { authorization: 'Bearer nep', 'content-type': 'application/json' }, body: '{}' }),
     fetch('/owa/service.svc?action=FindCategoryDetails&app=Mail', { method: 'POST', headers: { authorization: 'Bearer nep', action: 'FindCategoryDetails', 'x-owa-sessionid': 's1' } }),
   ]));
+  // Eerste REST-sessie gezien: de tellers komen meteen (event owt-brug-sessie), niet pas na de 10 s-herhaling.
+  const t0 = Date.now();
+  await page.waitForFunction(() => document.getElementById('folder-label')?.getAttribute('data-owt-teller') === '2', null, { timeout: 5000 }).catch(() => {});
+  const tellerMs = Date.now() - t0;
+  check(tellerMs < 1500, `tellers: meteen geteld zodra de brug een sessie ziet (event owt-brug-sessie) (${tellerMs} ms)`);
+  const eersteTellerVragen = api.log.filter((x) => x.soort === 'teller' || x.actie === 'FindItem');
   api.log.length = 0;
   await page.evaluate(() => { geklikt.length = 0; });
   await page.click('.owt-pil[data-naam="LD"]');
@@ -741,20 +754,24 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       return { ld: l.getAttribute('data-owt-teller'), sob: document.getElementById('folder-label-sob').getAttribute('data-owt-teller'),
         project: document.getElementById('folder-label-project').getAttribute('data-owt-teller'), inhoud: na.content, kleur: na.color };
     });
-    const vragen = api.log.filter((x) => x.soort === 'teller');
+    const isTel = (x) => x.soort === 'teller' || x.actie === 'FindItem';
+    const vragen = [...eersteTellerVragen, ...api.log.filter(isTel)];
+    const velden = (x) => (x.inhoud?.Body?.ItemShape?.AdditionalProperties || []).map((v) => v.FieldURI).join(',');
     check(t.ld === '2' && t.sob === null && t.project === '1' && t.inhoud === '"2"'
-      && vragen.length > 0 && vragen.every((x) => x.select === 'ConversationId' && x.auth === 'Bearer nep'),
-      `tellers: gesprekken per label naast Favorieten (LD 3 mails = 2 gesprekken, SOB 0 = niets; ${JSON.stringify(t)}, ${vragen.length} vragen)`);
+      && vragen.length > 0 && vragen.every((x) => x.actie === 'FindItem' && x.inhoud?.Body?.ItemShape?.BaseShape === 'IdOnly'
+        && velden(x) === 'item:Categories,item:ConversationId' && x.inhoud?.Body?.ParentFolderIds?.[0]?.Id === 'inbox' && x.auth === 'Bearer nep'),
+      `tellers: gesprekken per label naast Favorieten via één FindItem (LD 3 mails = 2 gesprekken, SOB 0 = niets; ${JSON.stringify(t)}, ${vragen.length} vragen, ${vragen.map(velden)[0]})`);
     // Outlook tekent een label opnieuw (hover): het getal komt terug
     await page.evaluate(() => { const l = document.getElementById('folder-label'); l.replaceWith(l.cloneNode(true)); document.getElementById('folder-label').removeAttribute('data-owt-teller'); });
     await page.waitForFunction(() => document.getElementById('folder-label').getAttribute('data-owt-teller') === '2', null, { timeout: 3000 }).catch(() => {});
     check(await page.evaluate(() => document.getElementById('folder-label').getAttribute('data-owt-teller')) === '2', 'tellers: getal komt terug na opnieuw tekenen');
     // Label op de open mail gezet: binnen een paar seconden opnieuw tellen (zonder URL-wissel)
     {
-      const n0 = api.log.filter((x) => x.soort === 'teller').length;
+      const tel = () => api.log.filter((x) => x.soort === 'teller' || x.actie === 'FindItem').length;
+      const n0 = tel();
       await page.locator('.owt-kopbalk .owt-pil', { hasText: 'SOB' }).first().click();
-      for (let i = 0; i < 40 && api.log.filter((x) => x.soort === 'teller').length === n0; i++) await wacht(100);
-      const n1 = api.log.filter((x) => x.soort === 'teller').length;
+      for (let i = 0; i < 40 && tel() === n0; i++) await wacht(100);
+      const n1 = tel();
       check(n1 > n0, `tellers: na labelen opnieuw geteld zonder URL-wissel (${n0} -> ${n1} vragen)`);
       await page.locator('.owt-kopbalk .owt-pil', { hasText: 'SOB' }).first().click();   // terugzetten
       await wacht(600);
