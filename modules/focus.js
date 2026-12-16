@@ -74,11 +74,17 @@ Ext.register({
       if ([...el.children].some((k) => /[^\s@]+@[^\s@]+\.[^\s@]+/.test((k.textContent || '').trim()))) continue;
       const doel = el.closest('button, [role="button"], [role="treeitem"]') || el;
       doel.classList.add('owt-focus-account', 'owt-focus-verberg');
-      /* De inhoud onder het account (alle mappen) zijn broers tot de volgende kopregel (aria-level="1"). */
+      /* De inhoud onder het account (alle mappen) tot de volgende kopregel (aria-level="1"). Gemeten 2026-12-16: de
+       * accountregel zit in eigen omhulsels (div > div > treeitem); de mappen zitten in een BROER van dat omhulsel
+       * (div met role=group), de kopregel Groepen in een volgende broer. Dus eerst omhoog zolang de ouder alleen dit
+       * kind heeft, dan de broers verbergen tot er een met (of als) kopregel komt. */
       const rij = doel.closest('[role="treeitem"]');
       if (rij) {
-        for (let n = rij.nextElementSibling; n; n = n.nextElementSibling) {
-          if (n.matches?.('[role="treeitem"][aria-level="1"]')) break;
+        let start = rij;
+        while (start.parentElement && start.parentElement.children.length === 1 && !start.parentElement.matches('[role="tree"]')) start = start.parentElement;
+        const kop = '[role="treeitem"][aria-level="1"]';
+        for (let n = start.nextElementSibling; n; n = n.nextElementSibling) {
+          if (n.matches?.(kop) || n.querySelector?.(kop)) break;
           n.classList.add('owt-focus-account-inhoud');
         }
       }

@@ -60,7 +60,8 @@ zelf bijwerken vanaf deze openbare repo.
   NavigationPane zelf maakt hem 56px hoog = mappen weg), schuifbalk verborgen. Alles links uitgelijnd in een
   icoonvak van 24px: mappen én labels (`[data-icon-name="TagIconBundle"]`) icoon + naam (naam kort indien nodig).
   Verbergt de kopregels (`aria-level="1"`: Favorieten, account, Groepen), de accountregel (kleinste element met een
-  e-mailadres) én de inhoud daaronder (alle mappen) tot de volgende kopregel, `#LeftRail` (app-balk) en de
+  e-mailadres) én de inhoud daaronder (alle mappen) tot de volgende kopregel (gemeten 2026-12-16: de
+  accountregel zit in eigen omhulsels, de mappen in een broer van dat omhulsel; dus eerst omhoog, dan de broers), `#LeftRail` (app-balk) en de
   afspraak-herinnering rechtsboven (`#TopBar > div:has(> button[role=menuitem])`).
   De mappen en labels zelf regelt stijl.css (Outlook tekent een map bij hover opnieuw; eigen spans/classes daarop gaan
   dan verloren); de accountregel en de inhoud daaronder krijgen een klasse via JS.
