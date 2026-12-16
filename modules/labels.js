@@ -92,9 +92,9 @@ Ext.register({
   },
 
   async zoekInMap(naam) {
-    const { wachtOp, slaap, zetWaarde, toets, melding } = Hulp;
+    const { wachtOp, slaap, zetWaarde, toets } = Hulp;
     const veld = document.getElementById('topSearchInput');
-    if (!veld) { melding('Zoekbalk niet gevonden.'); return; }
+    if (!veld) { Hulp.fout('labels', 'ZOEK-VELD', 'Zoekbalk niet gevonden.'); return; }
     veld.focus();
     veld.click();
     const bereik = await wachtOp(() => document.getElementById('searchScopeButtonId'), 1500);
@@ -113,7 +113,7 @@ Ext.register({
           .find((o) => /^(Huidige map|Current folder)$/i.test((o.textContent || '').replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim())), 1500);
         // textContent, geen innerText: die is leeg bij visibility:hidden. Icoontekens en onzichtbare tekens eruit.
         if (keuze) keuze.click();
-        else { toets(document.activeElement || document.body, 'Escape'); melding('Keuze "Huidige map" niet gevonden; zoekt in de standaardmap.'); }
+        else { toets(document.activeElement || document.body, 'Escape'); Hulp.fout('labels', 'ZOEK-BEREIK', 'Keuze "Huidige map" niet gevonden; zoekt in de standaardmap.'); }
         await slaap(150);   // sluitanimatie niet laten flitsen
         document.getElementById('owt-bereik-stil')?.remove();
       }
@@ -280,10 +280,10 @@ Ext.register({
    * Bewust via het menu en NIET via brug.js (0.14.0-0.14.2): via de server toont de berichtenlijst het label pas na
    * de melding van de server (seconden), via het menu werkt Outlook zijn eigen lijst meteen bij (wens gebruiker). */
   async zetCategorie(naam, wil) {
-    const { L, aria, eerste, wachtOp, zetWaarde, slaap, melding } = Hulp;
+    const { L, aria, eerste, wachtOp, zetWaarde, slaap } = Hulp;
     await wachtOp(() => !this._bezig, 5000);   // inlezen van de categorieën eerst laten afmaken
     const knop = eerste(document, aria('button', L.categoriseren));
-    if (!knop) { melding('Knop "Categoriseren" niet zichtbaar. Zet hem in het lint (tab Start).'); return null; }
+    if (!knop) { Hulp.fout('labels', 'LBL-KNOP', 'Knop "Categoriseren" niet gevonden in het lint.'); return null; }
     this._bezig = true;
     try {
       this.verbergMenu();
@@ -306,7 +306,8 @@ Ext.register({
       }
       if (!item) {
         await this.sluitMenu(knop);
-        melding(`Categorie "${naam}" niet gevonden. Maak hem in Outlook aan met precies deze naam.`);
+        Hulp.fout('labels', 'LBL-CATEGORIE', `Categorie "${naam}" niet gevonden in het menu Categoriseren. Maak hem in Outlook aan met precies deze naam.`,
+          { tekst: 'Categorie niet in het menu', items: document.querySelectorAll('[role="menu"] [role="menuitemcheckbox"]').length });
         return null;
       }
       const was = item.getAttribute('aria-checked') === 'true';
@@ -316,7 +317,8 @@ Ext.register({
       }
       const nu = item.getAttribute('aria-checked') === 'true';
       await this.sluitMenu(knop);   // Outlook laat het menu na een keuze open
-      if (wil !== undefined && nu !== wil) melding(`Categorie "${naam}" kon niet worden ${wil ? 'toegewezen' : 'weggehaald'}.`);
+      if (wil !== undefined && nu !== wil) Hulp.fout('labels', 'LBL-NIET-GEZET', `Categorie "${naam}" kon niet worden ${wil ? 'toegewezen' : 'weggehaald'}.`,
+        { tekst: `Categorie niet ${wil ? 'toegewezen' : 'weggehaald'}`, wil: !!wil });
       return nu;
     } finally {
       await slaap(150);   // sluitanimatie niet laten flitsen

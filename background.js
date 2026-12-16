@@ -52,14 +52,38 @@ chrome.runtime.onConnect.addListener((port) => {
 });
 
 // Knop ⚙ in Outlook (modules/instellingen.js): zijpaneel open of dicht.
-// Openen moet direct (zonder await), want Chrome staat het alleen toe meteen na een klik. Lukt het niet,
-// dan openen we het paneel als tabblad.
+// Openen moet direct (zonder await), want Chrome staat het alleen toe meteen na een klik. Lukt het niet (Outlook als
+// app/PWA: een appvenster heeft geen zijpaneel), dan het paneel als klein los venster rechts in het Outlook-venster;
+// nog een klik sluit dat venster weer. Lukt ook dat niet, dan als tabblad.
+const PANEEL_BREED = 420;
+async function paneelVenster(windowId) {
+  const { paneelVenster: oud } = await chrome.storage.session.get('paneelVenster');
+  if (oud != null) {
+    try { await chrome.windows.remove(oud); await chrome.storage.session.remove('paneelVenster'); return; }
+    catch { /* venster bestaat niet meer: nieuw openen */ }
+  }
+  let plek = {};
+  try {
+    const w = await chrome.windows.get(windowId);
+    const breed = Math.min(PANEEL_BREED, w.width);
+    plek = { left: w.left + w.width - breed, top: w.top + 40, width: breed, height: Math.max(300, w.height - 40) };
+  } catch { plek = { width: PANEEL_BREED, height: 700 }; }
+  const basis = { url: chrome.runtime.getURL('paneel.html'), type: 'popup', focused: true };
+  // Valt de plek buiten het scherm (Chrome weigert dan), dan zonder plek.
+  const nieuw = await chrome.windows.create({ ...basis, ...plek }).catch(() => chrome.windows.create({ ...basis, width: PANEEL_BREED, height: 700 }));
+  await chrome.storage.session.set({ paneelVenster: nieuw.id });
+}
+chrome.windows.onRemoved.addListener(async (id) => {
+  const { paneelVenster: v } = await chrome.storage.session.get('paneelVenster');
+  if (v === id) await chrome.storage.session.remove('paneelVenster');
+});
 chrome.runtime.onMessage.addListener((bericht, afzender) => {
   if (bericht?.type !== 'open-paneel') return;
   const tab = afzender.tab;
   const open = openPanelen.get(tab.windowId);
   if (open) { open.postMessage({ type: 'sluit' }); return; }
   chrome.sidePanel.open({ tabId: tab.id, windowId: tab.windowId })
+    .catch(() => paneelVenster(tab.windowId))
     .catch(() => chrome.runtime.openOptionsPage());
 });
 

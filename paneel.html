@@ -89,6 +89,16 @@
     <p id="gg-melding" role="status"></p>
   </section>
 
+  <section id="diagnose">
+    <h2>Diagnose</h2>
+    <p id="dg-status"></p>
+    <small>Werkt iets niet? Klik op Rapport kopiëren terwijl Outlook open is en plak het bij Claude. Het rapport bevat
+      de versie, een zelftest van de pagina en de laatste foutcodes; geen mailinhoud, namen, URL's of ID's.</small>
+    <div class="rij"><button id="dg-kopieer" class="opvallend">Rapport kopiëren</button><button id="dg-wis">Logboek wissen</button></div>
+    <p id="dg-melding" role="status"></p>
+    <textarea id="dg-rapport" rows="14" readonly hidden spellcheck="false"></textarea>
+  </section>
+
   <section id="bijwerken">
     <h2>Bijwerken</h2>
     <p id="bw-status"></p>
@@ -110,6 +120,7 @@
   <script src="map.js"></script>
   <script src="paneel.js"></script>
   <script src="gegevens.js"></script>
+  <script src="diagnose.js"></script>
   <script src="bijwerken.js"></script>
 </body>
 </html>

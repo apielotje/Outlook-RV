@@ -54,8 +54,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       <div><div><div role="toolbar">
         <div id="1-tabpanel" role="tabpanel"><div id="outerRibbonContainer">
           <div role="toolbar" aria-label="Lint">
-            <button aria-label="Nieuw" onclick="window.nieuw=(window.nieuw||0)+1">Nieuw</button>
-            <button aria-label="Archiveren" onclick="window.gearchiveerd=(window.gearchiveerd||0)+1">Archiveren</button>
+            <!-- Gemeten 2026-12-16: de knop heet "Nieuwe e-mail" (niet "Nieuw") en opent een leeg opstelvenster. -->
+            <button aria-label="Nieuwe e-mail" onclick="window.nieuw=(window.nieuw||0)+1;nieuwOpstellen()">Nieuwe e-mail</button>
+            <button aria-label="Archiveren" onclick="window.gearchiveerd=(window.gearchiveerd||0)+1;history.replaceState({},'','/mail/inbox/id/VOLGENDE')">Archiveren</button>
             <button aria-label="Forward">Forward</button>
             <button aria-label="Categoriseren">Categoriseren</button>
             <button aria-label="Premium">Premium</button>
@@ -100,10 +101,11 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     <div id="ReadingPaneContainerId"><div role="main" aria-label="Leesvenster">
       <div data-app-section="ItemContainer">
         <div id="kop"><span role="heading" id="CONV_test_SUBJECT" title="Onderwerp">Onderwerp</span></div>
+        <!-- Gemeten 2026-12-16: in Berichtacties zijn Beantwoorden/Allen beantwoorden/Doorsturen div[role=menuitem], geen button. -->
         <div role="toolbar" aria-label="Berichtacties">
-          <button aria-label="Beantwoorden"><i aria-hidden="true">↩</i><span>Beantwoorden</span></button>
-          <button aria-label="Allen beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Allen beantwoorden</span></button>
-          <button aria-label="Doorsturen"><svg width="12" height="12" aria-hidden="true"></svg><span>Doorsturen</span></button>
+          <div role="menuitem" tabindex="0" aria-label="Beantwoorden"><i aria-hidden="true">↩</i><span>Beantwoorden</span></div>
+          <div role="menuitem" tabindex="0" aria-label="Allen beantwoorden"><svg width="12" height="12" aria-hidden="true"></svg><span>Allen beantwoorden</span></div>
+          <div role="menuitem" tabindex="0" aria-label="Doorsturen"><svg width="12" height="12" aria-hidden="true"></svg><span>Doorsturen</span></div>
         </div>
         <div role="document" aria-label="Berichttekst"><p>tekst</p></div>
         <div role="toolbar" aria-label="Snelle acties"><button role="menuitem" aria-label="Doorsturen">Doorsturen</button></div>
@@ -134,6 +136,18 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     // Zoals de echte Outlook (gemeten 2026-12-15, owa.*.js): een message-luisteraar die elk bericht met JSON.parse leest.
     // Een object via window.postMessage geeft daar "[object Object] is not valid JSON".
     window.addEventListener('message', (e) => { JSON.parse(e.data); });
+    /* Mail in een nieuw venster (gemeten 2026-12-16): Outlook opent window.open('about:blank') en vult dat venster
+     * vanuit het hoofdvenster (onderwerp, Berichtacties met div[role=menuitem], een eigen lint met Categoriseren). */
+    window.openLosVenster = () => {
+      const w = window.open('about:blank', '_blank', 'width=900,height=700');
+      w.document.body.innerHTML = '<div role="main" aria-label="Leesvenster"><div data-app-section="ItemContainer">'
+        + '<div><span role="heading" id="CONV_los_SUBJECT">Onderwerp</span></div>'
+        + '<div role="toolbar" aria-label="Berichtacties"><div role="menuitem" aria-label="Beantwoorden"><i aria-hidden="true">↩</i><span>Beantwoorden</span></div>'
+        + '<div role="menuitem" aria-label="Doorsturen"><i aria-hidden="true">→</i><span>Doorsturen</span></div></div>'
+        + '<button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>'
+        + '<button aria-label="Categoriseren">Categoriseren</button></div></div>';
+      return true;
+    };
     window.geklikt = [];
     window.nieuw = 0;
     window.verzonden = 0;
@@ -147,9 +161,40 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       window.verzonden++;
       document.getElementById('opstellen').innerHTML = '';
     };
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target?.getAttribute?.('aria-label') === 'Aan') window.aanEnter++;
+    /* Zoals gemeten (2026-12-16): Enter in Aan zet de ontvanger als pil IN het veld: span[aria-label="<naam> <adres>"].
+     * window.autocomplete = '<ander adres>' bootst na dat de autocomplete een ander contact kiest. */
+    /* Ook gemeten: na typen toont Outlook een suggestielijst (Aan-veld aria-controls -> listbox met role=option, ±180 ms;
+     * hier 400 ms als trage server). Enter vóór die lijst er is, doet niets (geen pil); pas daarna kiest Enter de
+     * bovenste suggestie. window.vroegeEnter telt Enters die te vroeg kwamen. */
+    window.autocomplete = null;
+    window.vroegeEnter = 0;
+    document.addEventListener('input', (e) => {
+      const veld = e.target;
+      if (veld?.getAttribute?.('aria-label') !== 'Aan' || !veld.textContent.includes('@')) return;
+      document.getElementById('sugg')?.remove();
+      veld.setAttribute('aria-controls', 'sugg');
+      setTimeout(() => {
+        const l = document.createElement('div'); l.id = 'sugg'; l.setAttribute('role', 'listbox');
+        l.innerHTML = '<div role="option">' + (window.autocomplete || veld.textContent.trim()) + '</div>';
+        document.body.append(l);
+      }, 400);
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.target?.getAttribute?.('aria-label') !== 'Aan') return;
+      window.aanEnter++;
+      const veld = e.target;
+      const getypt = veld.textContent.trim();
+      if (!getypt.includes('@') || veld.querySelector('[aria-label*="@"]')) return;
+      if (!document.querySelector('#sugg [role="option"]')) { window.vroegeEnter++; return; }
+      document.getElementById('sugg').remove();
+      const adres = window.autocomplete || getypt;
+      veld.innerHTML = '<span aria-label="To-do : Test &lt;' + adres + '&gt;"><span><span>&#x200B;</span><span>' + adres + '</span></span></span>';
+    });
+    window.nieuwOpstellen = () => {
+      document.getElementById('opstellen').innerHTML = '<div role="group"><div aria-label="Aan" contenteditable="true"></div></div>'
+        + '<div aria-label="Berichttekst" role="textbox" contenteditable="true"><p><br></p></div>'
+        + '<button aria-label="Verzenden" onclick="verstuur()">Verzenden</button>';
+    };
     /* Native categoriepillen naast het onderwerp (zoals gemeten): per categorie een div met een Fluent InteractionTag.
      * Outlook ververst die kop met vertraging na een wijziging; dat bootsen we na met 400 ms. */
     window.opMail = new Set(['LD', 'HR']);   // HR staat wel op de mail, maar niet in het Categoriseren-menu
@@ -308,7 +353,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(!(await page.locator('[aria-label="Viva Insights"]').isVisible()), 'opschonen: Viva Insights verborgen');
   check(!(await page.locator('[aria-label="Apps"]').isVisible()), 'opschonen: Apps verborgen');
   for (const naam of ['Beantwoorden', 'Allen beantwoorden', 'Doorsturen']) {
-    const knop = page.locator(`[role="toolbar"][aria-label="Berichtacties"] button[aria-label="${naam}"]`);
+    const knop = page.locator(`[role="toolbar"][aria-label="Berichtacties"] [aria-label="${naam}"]`);
     const tekst = await knop.innerText();
     check(!tekst.includes(naam) && await knop.locator('svg, i[aria-hidden="true"]').first().isVisible(),
       `opschonen: ${naam} toont alleen het icoon`);
@@ -348,7 +393,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(await page.evaluate(() => document.querySelector('#owt-rv-balk > .owt-sec')?.classList.contains('owt-sec-nieuw')),
     'Nieuw staat helemaal links in de RV-balk');
   await page.click('.owt-sec-nieuw .owt-btn');
-  check(await page.evaluate(() => window.nieuw === 1), 'Nieuw-knop klikt de native Nieuw-knop');
+  check(await page.evaluate(() => window.nieuw === 1), 'Nieuw-knop klikt de native knop "Nieuwe e-mail" (gemeten naam)');
+  await page.evaluate(() => { document.getElementById('opstellen').innerHTML = ''; });
 
   // To-Do-beheer naast ⚙
   check(await page.locator('#owt-rv-balk .owt-sec-todo-beheer').count() === 1, 'To-Do-beheer staat in de RV-balk');
@@ -462,6 +508,25 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1 && await page.locator('#owt-rv-balk .owt-sec-focus').count() === 1, 'geen duplicaten na een DOM-wijziging');
 
+  // Mail in een nieuw venster (about:blank, door Outlook gevuld): ook daar labels, To-Do, deeplink en opschonen
+  // (match_origin_as_fallback), maar geen RV-balk (geen lint-tabs)
+  const mailVensterBeloofd = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+  await page.evaluate(() => window.openLosVenster());
+  const mailVenster = await mailVensterBeloofd;
+  if (mailVenster) await mailVenster.waitForFunction(() => document.querySelector('.owt-kopbalk .owt-sec-todo') && document.querySelector('.owt-kopbalk .owt-pil'), null, { timeout: 5000 }).catch(() => {});
+  const losStaat = mailVenster ? await mailVenster.evaluate(() => ({
+    pillen: document.querySelectorAll('.owt-kopbalk .owt-pil').length,
+    todo: !!document.querySelector('.owt-kopbalk .owt-sec-todo'), deeplink: !!document.querySelector('.owt-kopbalk .owt-sec-deeplink'),
+    samenvat: getComputedStyle(document.getElementById('samenvat')).display,
+    beantwoorden: document.querySelector('[aria-label="Beantwoorden"]').innerText.trim(),
+    rvBalk: !!document.getElementById('owt-rv-balk'),
+  })) : null;
+  check(!!losStaat && losStaat.pillen >= 3 && losStaat.todo && losStaat.deeplink && losStaat.samenvat === 'none'
+    && !losStaat.beantwoorden.includes('Beantwoorden') && !losStaat.rvBalk,
+    `mail in nieuw venster: labels, To-Do en deeplink in de kop, opschonen werkt, geen RV-balk (${JSON.stringify(losStaat)})`);
+  if (mailVenster) await mailVenster.close();
+  await page.bringToFront();
+
   // Templates in een vers doorstuurvenster
   await page.click('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]');
   await page.locator('#opstellen [aria-label="Berichttekst"]').waitFor({ timeout: 3000 }).catch(() => {});
@@ -482,6 +547,18 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   const body2 = await page.locator('#opstellen [aria-label="Berichttekst"]').innerHTML();
   check(body2.startsWith('Hoi Jan de Vries,'), `Templates: [naam] wordt de geadresseerde (${body2.slice(0, 30)}…)`);
   check(await page.evaluate(() => !document.querySelector('.owt-modal')), 'Templates: modal sluit na kiezen');
+
+  // Templates zonder open opstelvenster: de modal start zelf een nieuw bericht via de knop "Nieuwe e-mail" (0.15.0;
+  // tot 0.14.3 zocht templates.js alleen "Nieuw", die knop bestaat niet meer)
+  await page.evaluate(() => { document.getElementById('opstellen').innerHTML = ''; window.nieuw = 0; });
+  await page.click('.owt-sec-templates .owt-btn');
+  await page.click('.owt-modal .owt-modal-item:has-text("Standaard")');
+  await page.waitForFunction(() => document.querySelector('#opstellen [aria-label="Berichttekst"]')?.textContent.includes('Bedankt'), null, { timeout: 4000 }).catch(() => {});
+  const bodyNieuw = await page.evaluate(() => ({ nieuw: window.nieuw, tekst: document.querySelector('#opstellen [aria-label="Berichttekst"]')?.textContent || '' }));
+  check(bodyNieuw.nieuw === 1 && bodyNieuw.tekst.includes('Bedankt voor je bericht'),
+    `Templates zonder opstelvenster: nieuw bericht via "Nieuwe e-mail" en template erin (nieuw=${bodyNieuw.nieuw}, ${bodyNieuw.tekst.slice(0, 30)}…)`);
+  await page.click('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Doorsturen"]');   // weer een doorstuurvenster voor de tests hierna
+  await page.locator('#opstellen [aria-label="Berichttekst"]').waitFor({ timeout: 3000 }).catch(() => {});
 
   // Templatebeheer in de modal: aanmaken, bewerken, verwijderen (opgeslagen in chrome.storage.local)
   await page.click('.owt-sec-templates .owt-btn');
@@ -561,7 +638,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await page.waitForFunction(() => window.verzonden === 1 && window.gearchiveerd === 1, null, { timeout: 10000 }).catch(() => {});
   check(await page.evaluate(() => window.verstuurdAan.includes('todo+18-62@voorbeeld.nl')
     && !window.verstuurdAan.includes(';')), 'To-Do: adres in Aan zonder ;');
-  check(await page.evaluate(() => window.aanEnter >= 1), 'To-Do: ontvanger bevestigd met Enter');
+  check(await page.evaluate(() => window.aanEnter >= 1 && window.vroegeEnter === 0),
+    `To-Do: ontvanger met Enter bevestigd pas nadat Outlook de suggesties toonde (Enter ${await page.evaluate(() => window.aanEnter)}, te vroeg ${await page.evaluate(() => window.vroegeEnter)})`);
   check(await page.evaluate(() => window.verstuurdBody.includes('Deeplink:')
     && window.verstuurdBody.includes('/mail/deeplink/read/AAMk%3D')), 'To-Do: deeplink in de body');
   check(await page.evaluate(() => window.verstuurdBody.includes('Labels: [')
@@ -569,6 +647,23 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   'To-Do: labels uit de mail in de body (ook HR dat nog niet in de lijst stond)');
   check(await page.evaluate(() => window.verzonden === 1), 'To-Do: mail direct verzonden');
   check(await page.evaluate(() => window.gearchiveerd === 1), 'To-Do: originele mail daarna gearchiveerd');
+  check(await page.evaluate(() => /gearchiveerd/.test(document.getElementById('owt-toast')?.textContent || '')
+    && !document.getElementById('owt-toast').classList.contains('owt-toast-fout')),
+  `To-Do: melding "verzonden en gearchiveerd" pas na bevestiging (${await page.evaluate(() => document.getElementById('owt-toast')?.textContent)})`);
+
+  // To-Do: kiest de autocomplete een ander contact, dan wordt er NIETS verstuurd of gearchiveerd, met foutcode
+  await page.evaluate(() => { history.replaceState({}, '', '/mail/inbox/id/AAMk%3D'); window.autocomplete = 'iemand@anders.nl'; });
+  await page.click('.owt-sec-todo .owt-btn');
+  await page.click('.owt-menu-item:has-text("Backlog")');
+  await page.waitForFunction(() => /TODO-ONTVANGER/.test(document.getElementById('owt-toast')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  const verkeerd = await page.evaluate(() => ({ verzonden: window.verzonden, gearchiveerd: window.gearchiveerd, melding: document.getElementById('owt-toast')?.textContent,
+    fout: document.getElementById('owt-toast')?.classList.contains('owt-toast-fout') }));
+  check(verkeerd.verzonden === 1 && verkeerd.gearchiveerd === 1 && /\[TODO-ONTVANGER\]/.test(verkeerd.melding) && verkeerd.fout,
+    `To-Do: andere ontvanger door autocomplete = niet verzonden, niet gearchiveerd, melding met code (${JSON.stringify(verkeerd)})`);
+  const logRegel = await sw.evaluate(async () => (await chrome.storage.local.get('owtLog')).owtLog?.find((l) => l.code === 'TODO-ONTVANGER'));
+  check(!!logRegel && logRegel.module === 'todo' && logRegel.anders === 1 && !JSON.stringify(logRegel).includes('@') && !JSON.stringify(logRegel).includes('AAMk'),
+    `To-Do: fout in het logboek, zonder adressen of ID's (${JSON.stringify(logRegel)})`);
+  await page.evaluate(() => { window.autocomplete = null; document.getElementById('opstellen').innerHTML = ''; });
 
   // Labelen via native Categoriseren (menu blijft onzichtbaar voor de gebruiker)
   // Klik en meet in één keer: het labelen zelf loopt asynchroon, de kleur moet er al direct zijn
@@ -672,6 +767,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   }), 'Alt+Shift+F zet hem weer uit');
 
   // Deeplink
+  await page.evaluate(() => history.replaceState({}, '', '/mail/inbox/id/AAMk%3D'));
   await page.click('.owt-sec-deeplink .owt-btn');
   await page.waitForTimeout(200);
   check((await page.evaluate(() => navigator.clipboard.readText())) === 'https://outlook.cloud.microsoft/mail/deeplink/read/AAMk%3D', 'deeplink gekopieerd');
@@ -694,20 +790,45 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     'opschonen uit: Premium niet meer door de extensie verborgen');
   check(await page.evaluate(() => !document.getElementById('samenvat').classList.contains('owt-verborgen')),
     'opschonen uit: samenvat-knop niet meer verborgen');
-  check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen uit: knopteksten weer zichtbaar');
+  check((await page.locator('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen uit: knopteksten weer zichtbaar');
   await sw.evaluate(() => chrome.storage.sync.set({ todo: true, opschonen: true }));
   await page.waitForTimeout(400);
   check(await page.locator('.owt-sec-todo').count() === 1, 'To-Do weer aan: menu terug');
   check(await page.evaluate(() => document.getElementById('samenvat').classList.contains('owt-verborgen')),
     'opschonen weer aan: samenvat-knop weer verborgen');
-  check(!(await page.locator('[role="toolbar"][aria-label="Berichtacties"] button[aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen weer aan: weer icoon-only');
+  check(!(await page.locator('[role="toolbar"][aria-label="Berichtacties"] [aria-label="Beantwoorden"]').innerText()).includes('Beantwoorden'), 'opschonen weer aan: weer icoon-only');
 
   // Klik op ⚙: zijpaneel, of als Chrome dat weigert het paneel als tabblad
   const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
   await page.click('.owt-sec-instellingen .owt-btn');
   const tab = await nieuw;
-  if (tab) { await tab.waitForLoadState(); check(tab.url().endsWith('/paneel.html'), 'klik op ⚙ opent het paneel als tabblad'); await tab.close(); }
-  else console.log('INFO klik opende geen tabblad: Chrome opende het zijpaneel zelf');
+  if (tab) { await tab.waitForLoadState(); check(tab.url().endsWith('/paneel.html'), 'klik op ⚙ opent het paneel als venster'); await tab.close(); }
+  else console.log('INFO klik opende geen venster: Chrome opende het zijpaneel zelf');
+  await wacht(300);
+
+  // Outlook als app (PWA): geen zijpaneel. Dan opent ⚙ het paneel als klein los venster (popup) rechts in het
+  // Outlook-venster, en een tweede klik sluit het weer. Nagebootst door sidePanel.open te laten weigeren.
+  if (await sw.evaluate(() => openPanelen.size)) {   // het zijpaneel van hierboven staat nog open: eerst dicht
+    await page.click('.owt-sec-instellingen .owt-btn');
+    for (let i = 0; i < 30 && await sw.evaluate(() => openPanelen.size); i++) await wacht(100);
+  }
+  await sw.evaluate(() => { chrome.sidePanel.open = () => Promise.reject(new Error('geen zijpaneel in een appvenster')); });
+  const losVenster = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  await page.click('.owt-sec-instellingen .owt-btn');
+  const los = await losVenster;
+  if (los) await los.waitForLoadState();
+  const vensters = await sw.evaluate(async () => {
+    const { paneelVenster } = await chrome.storage.session.get('paneelVenster');
+    const w = paneelVenster != null ? await chrome.windows.get(paneelVenster).catch(() => null) : null;
+    return { type: w?.type, breed: w?.width };
+  });
+  check(!!los && los.url().endsWith('/paneel.html') && vensters.type === 'popup',
+    `PWA: ⚙ opent het paneel als los venster (${los?.url().split('/').pop()}, type ${vensters.type}, breedte ${vensters.breed})`);
+  await page.bringToFront();
+  await page.click('.owt-sec-instellingen .owt-btn');
+  await wacht(500);
+  check(los?.isClosed() && !(await sw.evaluate(() => chrome.storage.session.get('paneelVenster').then((x) => x.paneelVenster))),
+    'PWA: tweede klik op ⚙ sluit het losse paneelvenster');
 
   // ---------- Zijpaneel ----------
   const pn = await ctx.newPage();
@@ -730,6 +851,24 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await pn.click('#gg-bewaar');
   check(await wachtOp('#gg-melding', 'Labels'), 'ongeldige JSON geweigerd met melding');
   check(await pn.locator('#todo-voorbeeld').textContent() === 'Werk › Backlog: todo+18-62@voorbeeld.nl', 'voorbeeld van het To-Do adres');
+
+  // ---------- Diagnose: rapport voor Claude (zelftest, modules, logboek), zonder adressen of ID's ----------
+  check(await wachtOp('#dg-status', 'in het logboek'), 'diagnose: paneel toont het aantal meldingen in het logboek');
+  await pn.click('#dg-kopieer');
+  await pn.waitForFunction(() => document.getElementById('dg-rapport').value.includes('### Laatste fouten'), null, { timeout: 5000 }).catch(() => {});
+  const rapport = await pn.locator('#dg-rapport').inputValue();
+  const versieNu = await pn.evaluate(() => chrome.runtime.getManifest().version);
+  check(rapport.includes(`versie: ${versieNu}`) && /\| lint-nieuw \| altijd \| 1 \|/.test(rapport) && /\| mail-doorsturen \| mail \| [1-9]/.test(rapport)
+    && rapport.includes('TODO-ONTVANGER') && /modules: .*todo aan/.test(rapport) && rapport.includes('Nieuwe e-mail'),
+    `diagnose: rapport met versie, zelftest, modules, knopnamen en foutcodes (${rapport.split('\n').slice(0, 8).join(' / ')})`);
+  check(!/@|AAMk|voorbeeld\.nl|outlook\.cloud\.microsoft\/mail/.test(rapport),
+    `diagnose: geen adressen, ID's of URL's in het rapport (${(rapport.match(/.{0,30}(@|AAMk|voorbeeld\.nl).{0,30}/) || ['-'])[0]})`);
+  // Zelftest vangt een hernoemde knop: haal "Nieuwe e-mail" weg en het rapport zegt ONTBREEKT
+  await page.evaluate(() => document.querySelector('[aria-label="Nieuwe e-mail"]').setAttribute('aria-label', 'Hernoemd'));
+  await pn.click('#dg-kopieer');
+  await pn.waitForFunction(() => /lint-nieuw .*ONTBREEKT/.test(document.getElementById('dg-rapport').value), null, { timeout: 5000 }).catch(() => {});
+  check(/\| lint-nieuw \| altijd \| 0 \| 0 \| \*\*ONTBREEKT\*\* \|/.test(await pn.locator('#dg-rapport').inputValue()), 'diagnose: hernoemde knop staat als ONTBREEKT in de zelftest');
+  await page.evaluate(() => document.querySelector('[aria-label="Hernoemd"]').setAttribute('aria-label', 'Nieuwe e-mail'));
 
   // ---------- Bijwerken ----------
   await pn.evaluate(() => chrome.storage.local.remove('update'));

@@ -48,7 +48,7 @@ Andere stabiele id's: `#app`, `#appContainer`, `#mainApp`, `#MainModule`, `#TopB
 Tabbladen: `[role=tab]` in `#tablist`: Start, Weergeven, Help; tijdens opstellen erbij: Bericht, Invoegen,
 Tekst opmaken, Tekenen, Opties.
 
-Knoppen (aria-label, allemaal `button`): Nieuw, Negeren, Blokkeren, Verwijderen, Archiveren, Ongewenste e-mail melden,
+Knoppen (aria-label, allemaal `button`): **Nieuwe e-mail** (heette eerder "Nieuw"; gemeten 2026-12-16), Negeren, Blokkeren, Verwijderen, Archiveren, Ongewenste e-mail melden,
 Aanmerken als phishing, Beantwoorden, Allen beantwoorden, **Doorsturen**, Vergadering, Delen met Teams, Verplaatsen,
 Opruimen, Regels, Snelle stappen, Alles markeren als gelezen, **Categoriseren**, Vlag, Uitstellen, Beleid, Afdrukken,
 Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisselen".
@@ -60,7 +60,8 @@ Viva Insights, Ongedaan maken, "Navigatiedeelvenster verbergen", "Indeling wisse
 - Bij de RV-tab zet de extensie `html[data-owt-rv]`: de native inhoud blijft in de DOM (nodig om Categoriseren
   programmatisch te kunnen klikken) maar wordt absoluut en `visibility:hidden` gezet; `#owt-rv-balk` is dan het enige
   zichtbare kind van de tabpanel. De native tabs krijgen `aria-selected="false"` en geen actieve styling meer.
-- Helemaal links in de RV-balk staat **✎ Nieuw**; die klikt de native `button[aria-label="Nieuw"]` (of "New").
+- Helemaal links in de RV-balk staat **Nieuw**; die klikt de native knop uit `Hulp.L.nieuw` (`Hulp.nieuwKnop()`), nu
+  `button[aria-label="Nieuwe e-mail"]`.
 - Naast ⚙ staat het To-Do-beheericoon (`img/todo-32x32.png`, via `web_accessible_resources`); het menu beheert
   `gegevens.todo.links` (titel + e-mailadres) en toont ook de borden/lijsten als bestaande adressen.
 
@@ -88,7 +89,7 @@ In `[role=main]` zit `[data-app-section="ItemContainer"]`. Daarin per bericht:
 |---|---|---|
 | Onderwerp, Van, Aan, datum | `[role=heading]` met id `CONV_…`/`MSG_…` | privé, niet gebruiken |
 | Categoriepillen naast het onderwerp | broers ná het onderwerp-`span`; elk een `div` met daarin `[id^="fui-InteractionTag-"]` (achtergrond- en tekstkleur van de categorie), `button > span` = naam, tweede knop `aria-label="<naam> verwijderen"` | worden ververst ná de lijst links (merkbare vertraging) |
-| Knoppen bovenaan het bericht | `[role=toolbar][aria-label="Berichtacties"]` | Reacties, Beantwoorden, Doorsturen, Meer berichtacties |
+| Knoppen bovenaan het bericht | `[role=toolbar][aria-label="Berichtacties"]` | Reacties, Beantwoorden, Allen beantwoorden, Doorsturen, Meer berichtacties. **Beantwoorden/Allen beantwoorden/Doorsturen zijn `div[role=menuitem]`, geen `button`** (gemeten 2026-12-16) |
 | Berichttekst (alleen lezen) | `div[role=document][aria-label="Berichttekst"]`, id `UniqueMessageBody_<n>` | **niet** contenteditable |
 | Knoppen onderaan het bericht | `[role=toolbar][aria-label="Snelle acties"]` | Doorsturen is hier `button[role=menuitem]` |
 
@@ -278,3 +279,44 @@ Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met d
   `aria-label` of `textContent` (zonder icoontekens en onzichtbare tekens). Zo ook het menu Zoekbereik bij zoeken via
   Favorieten (`#owt-bereik-stil`, 0.14.2).
 - **Nog te meten:** het verzoek voor doorsturen (To-Do). `meetApi` in de DataWorker plakken en één To-Do doorsturen.
+
+## Gemeten 2026-12-16 (0.14.3, map sjablonen)
+- **Lintknop "Nieuwe e-mail"**: `button[aria-label="Nieuw"]` gaf 0 treffers. `nieuw.js` vond hem nog (had "Nieuwe e-mail"
+  als reserve), `templates.js` niet (zocht alleen "Nieuw"/"New"): een template kiezen zonder opstelvenster startte dus
+  geen nieuw bericht. Sinds 0.15.0 zoeken beide via `Hulp.nieuwKnop()` / `Hulp.L.nieuw`.
+- **Doorsturen in Berichtacties** is een `div[role=menuitem]` (geen `button`). `Hulp.doorsturenKnop()` zocht alleen
+  `button` en viel daardoor terug op `button[role=menuitem]` in "Snelle acties" onderaan (werkte, maar bij toeval).
+  Sinds 0.15.0 zoekt hij ook `[role=menuitem]` en kiest Berichtacties eerst.
+- **Ontvanger na Enter in Aan** (doorsturen, adres getypt met `execCommand('insertText')`, dan Enter): de ontvanger
+  staat als pil **in** het `div[contenteditable][aria-label="Aan"]`:
+  `span[aria-label="<weergavenaam> <adres>"] > span > span (leeg teken) + span "<weergavenaam> <adres>" + i (icoon)`.
+  Daarnaast in de `role=group` een `div[role=status]` "<weergavenaam> toegevoegd.". De To-Do router controleert
+  sinds 0.15.0 met `Hulp.ontvangers()` (adressen uit `[aria-label*="@"]` in het veld) dat dit precies het To-Do-adres
+  is vóór hij op Verzenden klikt.
+- **Wanneer Enter in Aan werkt**: na typen zet Outlook `aria-controls` op het Aan-veld, naar een lijst met
+  `[role=option]`-suggesties (verschijnt na ±180 ms). Enter **vóór** die lijst er is, doet niets: met een vaste 200 ms
+  (zoals tot 0.14.3) kwam er geen pil, ook niet na 2,5 s; pas een tweede Enter gaf hem (120 ms). Wachten op de lijst plus
+  150 ms gaf drie keer op rij binnen ±60 ms de goede pil. Enter kiest de **bovenste suggestie** (er stonden er 3), dus
+  de ontvanger moet na Enter gecontroleerd worden. Verzenden is pas actief als er een pil staat.
+- **`execCommand('insertHTML')` in het berichtveld** (doorsturen, cursor bovenaan): geeft `true` terug en de tekst
+  staat er direct in (`textContent`, ook na 500 ms). De controles `TODO-BODY` en `TPL-INVOEGEN` leunen daarop.
+- **Concept weggooien**: knop `button[aria-label="Verwijderen"]` in dezelfde groep als Verzenden (in het lint staat dan
+  geen Verwijderen), daarna dialoog "Bericht verwijderen" met OK/Annuleren.
+- Niet gemeten (zou echt versturen/archiveren): wat Outlook na Verzenden en na Archiveren laat zien. De To-Do router
+  gaat ervan uit dat het opstelvenster dichtgaat en dat Outlook na archiveren naar een andere mail gaat (andere URL);
+  gebeurt dat niet, dan meldt hij `TODO-VERZONDEN` of `TODO-ARCHIEF` (zie docs/foutcodes.md).
+
+## Mail in een nieuw venster (gemeten 2026-12-16)
+- Dubbelklik op een mail: Outlook roept `window.open('about:blank', '_blank', 'location=0,menubar=0,…')` aan en vult dat
+  venster vanuit het hoofdvenster (React rendert erin). Het kopieert alle `<style>`-tags van het hoofdvenster mee
+  (ook `#owt-verbergen`, `#owt-focus-stijl`) en zet `data-owt-rv` op `<html>`, maar Chrome laadt daar **geen content
+  scripts en geen stijl.css** (about:blank valt niet onder de `matches`). Gevolg tot en met 0.14.3: samenvat-knop en
+  knopteksten terug, geen labels/To-Do/deeplink.
+- In het venster: `[role=heading][id$="_SUBJECT"]`, `[role=toolbar]` Berichtacties (Doorsturen = `div[role=menuitem]`) en
+  Snelle acties, een eigen lint met o.a. Archiveren, Categoriseren, Verwijderen (geen `#tablist`), `data-app-section`
+  CopilotDabRibbon, Form_Content, ItemContainer.
+- Oplossing 0.15.0: `"match_origin_as_fallback": true` op de content scripts in manifest.json; dan laadt Chrome ze ook
+  in een about:blank-venster met de oorsprong van Outlook. Geen RV-balk daar (`Hulp.rvbalk()` geeft null zonder
+  `#tablist`) en het venster wordt niet aangemeld voor herladen na een update (`start.js`, `window.opener`).
+- Niet gemeten met 0.15.0 erin: of labelen en To-Do in dat venster werken (menu Categoriseren en het opstelvenster
+  kunnen daar anders zijn). Lukt het niet, dan komt er een foutcode.

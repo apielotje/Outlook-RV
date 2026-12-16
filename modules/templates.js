@@ -28,13 +28,13 @@ Ext.register({
       : (sel.rangeCount && veld.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null);
     this._plek = { veld, range };
     const zoek = () => [...document.querySelectorAll('[role="menu"]')]
-      .find((m) => m.getClientRects().length && m.querySelector(aria('[role="menuitem"]', L.plakken || ['Plakken', 'Paste'])));
+      .find((m) => m.getClientRects().length && m.querySelector(aria('[role="menuitem"]', L.plakken)));
     Hulp.wachtOp(zoek, 1500).then((menu) => { if (menu) this.menuItem(Ext, menu); });
   },
   menuItem(Ext, menu) {
     if (menu.querySelector('.owt-template-plak')) return;
     const { L, aria } = Hulp;
-    const plakken = menu.querySelector(aria('[role="menuitem"]', L.plakken || ['Plakken', 'Paste']));
+    const plakken = menu.querySelector(aria('[role="menuitem"]', L.plakken));
     /* Zoals Plakopties: een item met pijltje dat bij hover of klik een submenu met de templates toont.
      * Item en submenu zijn kopieën van Outlooks eigen elementen (zelfde opmaak, geen vaste gegenereerde classes).
      */
@@ -243,16 +243,15 @@ Ext.register({
     await chrome.storage.local.set({ gegevens: { ...(gegevens || {}), templates } });
     Ext.gegevens.templates = templates;
   },  async kies(Ext, template) {
-    const { L, aria, zichtbaar, wachtOp, eerste, melding } = Hulp;
+    const { L, aria, zichtbaar, wachtOp } = Hulp;
     let veld = [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null;
-    if (!veld) {   // nog geen opstelvenster: nieuw bericht starten
-      const nieuw = eerste(document, 'button[aria-label="Nieuw"], button[aria-label="New"]');
-      if (nieuw) {
-        nieuw.click();
-        veld = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
-      }
+    if (!veld) {   // nog geen opstelvenster: nieuw bericht starten (zelfde knop als ✎ Nieuw, Hulp.nieuwKnop)
+      const nieuw = Hulp.nieuwKnop();
+      if (!nieuw) { Hulp.fout('templates', 'TPL-NIEUW', 'Knop "Nieuwe e-mail" niet gevonden; open zelf een nieuw bericht.'); return; }
+      nieuw.click();
+      veld = await wachtOp(() => [...document.querySelectorAll(aria('div[contenteditable="true"]', L.berichttekst))].filter(zichtbaar)[0] || null, 3000);
+      if (!veld) { Hulp.fout('templates', 'TPL-VELD', 'Nieuw bericht geopend, maar het berichtveld niet gevonden.'); return; }
     }
-    if (!veld) { melding('Open eerst een nieuw bericht.'); return; }
     this.invoegen(veld, template);
   },
 
@@ -299,7 +298,10 @@ Ext.register({
     if (!bewaard) { r.setStart(veld, 0); r.collapse(true); }
     sel.removeAllRanges();
     sel.addRange(r);
-    document.execCommand('insertHTML', false, bewaard ? html : `${html}<br>`);
+    if (!document.execCommand('insertHTML', false, bewaard ? html : `${html}<br>`)) {
+      Hulp.fout('templates', 'TPL-INVOEGEN', 'Template invoegen lukte niet; klik in het bericht en probeer opnieuw.');
+      return;
+    }
     if (/\{\w+\}|\[\w+\]/.test(tekst)) Hulp.melding('Let op: niet alle variabelen konden worden ingevuld.');
   },
 

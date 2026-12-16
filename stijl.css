@@ -261,6 +261,8 @@ html[data-owt-rv] #BottomBar [role="tabpanel"] { height: auto !important; min-he
   box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
 }
 #owt-toast[hidden] { display: none; }
+/* Melding van Hulp.fout(): iets lukte niet; de code tussen [ ] staat in docs/foutcodes.md. */
+#owt-toast.owt-toast-fout { border-left: 4px solid #e05555; }
 
 /* Focus-modus: smalle mappenkolom, alles links uitgelijnd: mappen én labels met icoon + naam. De app-balk,
  * kopregels en de accountregel verdwijnen. Alleen CSS op Outlooks elementen: Outlook tekent een map bij hover

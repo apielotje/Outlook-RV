@@ -12,7 +12,17 @@ zelf bijwerken vanaf deze openbare repo.
   local.gegevens = opnieuw draaien (update van actieve modules).
 - `hulp.js` (`Hulp`): aria-labels NL/EN in `L`, LEESWEERGAVE, wachtOp, zetWaarde (React-input), toets, melding
   (`#owt-toast`), knop, `deeplink()`/`mailId()` (alleen het ID uit de URL), `categorieen()` (labels op de mail uit de
-  extensiepillen plus de native pillen, ook als een categorie nog niet is ingelezen), `verzendKnop()`/`archiefKnop()`.
+  extensiepillen plus de native pillen, ook als een categorie nog niet is ingelezen), `verzendKnop()`/`archiefKnop()`,
+  `nieuwKnop()` (`L.nieuw`), `doorsturenKnop()` (ook `[role=menuitem]`, Berichtacties eerst), `ontvangers(aanVeld)`
+  (adressen uit de pillen `[aria-label*="@"]` in het Aan-veld; gemeten 2026-12-16).
+  **Foutcodes en diagnose (0.15.0):** `Hulp.fout(module, code, tekst, details)` = melding met `[CODE]` (rode rand) +
+  regel in het logboek `chrome.storage.local owtLog` (laatste 100, herhaling binnen 60 s = teller). `Hulp.log()` alleen
+  het logboek. Details: alleen getallen/ja-nee/korte tekst; e-mailadressen en URL's worden weggepoetst. `kern.js` logt
+  onverwachte fouten als `MODULE-INIT/UPDATE/DESTROY` en `VOLG-FOUT` (met de module die `Ext.volg` aanriep).
+  `Hulp.zelftest()` telt de selectors uit `ZELFTEST` (met `wanneer`: altijd/mail/opstellen) en geeft de aria-labels van
+  lint, Berichtacties en Snelle acties. Het zijpaneel (`diagnose.js`, sectie Diagnose) vraagt dat via
+  `chrome.tabs.sendMessage({type:'owt-diagnose'})` (kern.js antwoordt, met brugstatus via `Hulp.api('status')`) en
+  maakt met **Rapport kopiëren** een markdownrapport voor Claude. Codes en betekenis: `docs/foutcodes.md`.
   Gedeelde balken: `kopbalk()` (`.owt-kopbalk` direct na het onderwerp; labels,
   To-Do, deeplink) en `rvbalk()` (`#owt-rv-balk` in de native tabpanel; focus, instellingen). Elke module zet een
   eigen `.owt-sec-<id>` erin via `Hulp.sectie` en haalt die weg met `Hulp.weg(id)`.
@@ -35,8 +45,8 @@ zelf bijwerken vanaf deze openbare repo.
   Opmaak zoals Outlook (gemeten, zie docs/outlook-pagina.md "Lint"): tab 27px, streepje onder in
   `--colorCompoundBrandStroke`; balkknoppen 32px, 14px, hover `--colorSubtleBackgroundHover`, icoon 20px uit
   `Hulp.icoon(naam)` (lijn-SVG, currentColor). Geen tekentjes als ✎ ◧ ⚙ in knoppen.
-- `modules/nieuw.js` (niet in MODULES, altijd aan): knop ✎ Nieuw helemaal links in de RV-balk; klikt de native
-  `button[aria-label="Nieuw"|"New"]` van Outlook, zodat opstellen vanuit de RV-tab werkt.
+- `modules/nieuw.js` (niet in MODULES, altijd aan): knop Nieuw helemaal links in de RV-balk; klikt de native knop via
+  `Hulp.nieuwKnop()` (`L.nieuw`; gemeten 2026-12-16: "Nieuwe e-mail", "Nieuw" bestaat niet meer), zodat opstellen vanuit de RV-tab werkt.
 - `modules/todo-beheer.js` (niet in MODULES, altijd aan): To-Do-icoon (`img/todo-32x32.png`) naast ⚙ in de RV-balk.
   Menu toont de borden/lijsten en `gegevens.todo.links` (titel + e-mailadres), en kan eigen linkjes toevoegen of
   verwijderen. Alleen lokaal in chrome.storage.local; de router (`todo.js`) toont ze als losse items.
@@ -56,11 +66,15 @@ zelf bijwerken vanaf deze openbare repo.
   dan verloren); de accountregel en de inhoud daaronder krijgen een klasse via JS.
   `focusSelectors` geldt voor extra elementen; selectors die de mappenlijst raken worden gefilterd.
 - `modules/todo.js`: menu ✓ To-Do naast de labels (borden/lijsten en eigen linkjes). `Hulp.doorsturenKnop()` klikt
-  native Doorsturen, typt het adres in Aan en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden"),
-  zet bovenaan de body `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de To-Do-parser). Daarna klikt hij Verzenden
-  en archiveert hij de originele mail alleen als de URL nog hetzelfde mail-ID heeft; lukt verzenden niet, dan wordt
-  er niets gearchiveerd. Zonder mail-ID/deeplink wordt er wel verstuurd (zonder `Deeplink:`-regel) maar niet
-  gearchiveerd.
+  native Doorsturen, typt het adres in Aan, wacht tot Outlook de suggestielijst toont (`aria-controls` van het veld,
+  gemeten: Enter daarvóór doet niets) en bevestigt met Enter (zonder `;`, dat gaf "Geen resultaat gevonden").
+  **Vóór Verzenden** moeten alle ontvangers in Aan (`Hulp.ontvangers`) precies het To-Do-adres zijn (Enter kiest anders
+  misschien een ander contact uit de autocomplete); anders `TODO-ONTVANGER` en niets verstuurd. Zet bovenaan de body
+  `Deeplink: <url>` en `Labels: ["…"]` (JSON, voor de To-Do-parser), klikt Verzenden, wacht tot het opstelvenster dicht
+  is, en archiveert de originele mail alleen als de URL nog hetzelfde mail-ID heeft. "Gearchiveerd" meldt hij pas als
+  de mail weg is (andere URL of de kop verdwenen; afgeleid, niet gemeten), anders `TODO-ARCHIEF`. Zonder
+  mail-ID/deeplink wordt er wel verstuurd (zonder `Deeplink:`-regel) maar niet gearchiveerd. Elke mislukte stap heeft
+  een eigen code (docs/foutcodes.md).
 - `modules/labels.js`: pillen in de kop van de mail (`.owt-kopbalk` direct na `[role=heading][id$="_SUBJECT"]`); de
   native categoriepillen daar verborgen via `.owt-kop` (stijl.css). Gekleurd (kleur uit de native pil) = staat op de
   mail, grijs = niet. Klik kleurt meteen (`_wens` per onderwerp-id) en zet dan in Outlook; lukt dat niet, dan terug.
@@ -83,7 +97,8 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/templates.js`: knop 📝 Templates in de RV-balk opent een modal met de templates. GEEN keuzelijst boven het bericht (gebruiker wil dat niet; plakken gaat via de rechtermuisknop). Voorheen stond er een
   `<select>` boven `div[contenteditable][aria-label=Berichttekst|Message body]`. De eerste ontvanger uit de pil in de
   groep van Aan vult `{naam}`/`[naam]`, `{voornaam}`, `{achternaam}`, `{email}` en `{datum}`; tekst met insertHTML
-  bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via de native Nieuw-knop.
+  bovenaan (citaat blijft eronder). Zonder open opstelvenster start de modal een nieuw bericht via `Hulp.nieuwKnop()` (tot 0.14.3 zocht templates.js
+  alleen "Nieuw" en werkte dit niet).
   In de modal ook beheer: per template ✎ bewerken en 🗑 verwijderen, onderaan "+ Nieuw template" (formulier naam +
   tekst); `bewaar()` schrijft `gegevens.templates` in chrome.storage.local.
   Outlook vangt de rechtsklik in het berichtveld zelf af (eigen menu: Emoji, Kopiëren, Knippen, Plakken, Plakopties,
@@ -98,6 +113,14 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js` + `gegevens.js`: zijpaneel (ook options_page), schakelaars in groepen, Gegevens als JSON per onderdeel.
+  `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
+  `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
+- **Mail in een nieuw venster**: Outlook vult een about:blank-venster vanuit het hoofdvenster; manifest heeft daarom
+  `match_origin_as_fallback: true` (anders geen content scripts/stijl.css daar). Geen RV-balk zonder `#tablist`; zo'n
+  venster meldt zich niet aan in `outlookTabs` (`window.opener`). Zie docs/outlook-pagina.md.
+- **Zijpaneel bij Outlook als app (PWA)**: een appvenster heeft geen zijpaneel; `sidePanel.open` faalt en
+  background.js opent `paneel.html` als los popup-venster rechts in het Outlook-venster (`chrome.storage.session`
+  `paneelVenster`; tweede klik op ⚙ sluit het). Lukt dat niet, dan als tabblad.
 - `background.js`, `github.js`, `bijwerken.js`, `map.js`, `welkom.*`: als in Simulise-RV (repo `apielotje/Outlook-RV`,
   tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).
 - `tools/test.js`: headless Chromium met nagebootste Outlook en GitHub.
@@ -163,6 +186,12 @@ Wat in eerdere rondes misging, en hoe het wel moet:
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**.
   Fix: laatste getal; iets nieuws: middelste getal en laatste op 0. Alleen README/CLAUDE.md/tools: niet ophogen.
 - Voor elke push: `node tools/test.js` (in de cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
+- **Een stap die kan mislukken, krijgt een foutcode**: `Hulp.fout(module, 'MODULE-WAT', 'tekst voor de gebruiker',
+  {getallen})` en een regel in `docs/foutcodes.md`. Geen lege `catch {}` om een gebruikersactie heen, en geen
+  "gelukt"-melding zonder dat het resultaat gecontroleerd is (zie todo.js). Nieuwe selector waar de extensie op
+  leunt: ook in `ZELFTEST` (hulp.js) zetten, zodat het diagnoserapport hem meeneemt.
+- **Werkt iets niet bij de gebruiker:** vraag eerst om het diagnoserapport (zijpaneel > Diagnose > Rapport kopiëren).
+  Daar staan de versie, welke selectors ontbreken en de laatste foutcodes in.
 - Nederlands in UI-teksten en commentaar.
 - Native first: eerst kijken of het met Outlook zelf kan (categorieën, zoeken, sneltoetsen).
 - Privacy (AVG): nooit afzenders, onderwerpen, berichtinhoud of ontvangers opslaan of versturen; alleen anonieme mail-ID's.

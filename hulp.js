@@ -19,6 +19,9 @@
     snelleActies: ['Quick actions', 'Snelle acties'],
     verzenden: ['Send', 'Verzenden'],
     archiveren: ['Archive', 'Archiveren'],
+    /* Gemeten 2026-12-16: de lintknop heet "Nieuwe e-mail"; "Nieuw" bestaat niet meer (oude namen als reserve). */
+    nieuw: ['Nieuwe e-mail', 'New mail', 'Nieuw', 'New'],
+    plakken: ['Plakken', 'Paste'],
   };
 
   /* Leesweergave; zo slaan we de knop Doorsturen in het lint over. */
@@ -62,13 +65,98 @@
     return n;
   }
 
-  function melding(tekst, ms = 3000) {
+  function melding(tekst, ms = 3000, isFout = false) {
     let t = document.getElementById('owt-toast');
     if (!t) { t = el('div', { id: 'owt-toast', role: 'status', 'aria-live': 'polite' }); document.body.append(t); }
     t.textContent = tekst;
+    t.classList.toggle('owt-toast-fout', isFout);
     t.hidden = false;
     clearTimeout(t._timer);
     t._timer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  /* ---------- Logboek en foutcodes ----------
+   * Elke stap die mislukt, krijgt een vaste code (lijst: docs/foutcodes.md). Hulp.fout() toont de melding mét code en
+   * zet een regel in het logboek (chrome.storage.local `owtLog`, de laatste 100). Het zijpaneel maakt daar met
+   * "Rapport kopiëren" een rapport van om aan Claude te geven.
+   * Privacy (AVG): in het logboek alleen module, code, stap en getallen/ja-nee. Geen mailinhoud, onderwerpen, namen,
+   * URL's of ID's; e-mailadressen worden vervangen door <adres>. */
+  const LOG_MAX = 100;
+  let logRij = Promise.resolve();
+  function schoon(details = {}) {
+    const uit = {};
+    for (const [k, v] of Object.entries(details || {}).slice(0, 12)) {
+      if (typeof v === 'number' || typeof v === 'boolean') uit[k] = v;
+      else if (v != null) {
+        uit[k] = String(v).replace(/[^\s<>"';,]+@[^\s<>"';,]+/g, '<adres>').replace(/https?:\/\/\S+/g, '<url>').slice(0, 120);
+      }
+    }
+    return uit;
+  }
+  function log(module, code, details = {}, niveau = 'fout') {
+    const regel = { tijd: Date.now(), versie: versie(), module: String(module), code: String(code), niveau, ...schoon(details) };
+    if (niveau === 'fout') console.warn('[Outlook RV]', regel.code, regel);
+    if (!globalThis.chrome?.runtime?.id) return Promise.resolve();   // extensie herladen: dit tabblad praat niet meer
+    logRij = logRij.then(async () => {
+      const { owtLog = [] } = await chrome.storage.local.get('owtLog');
+      const lijst = Array.isArray(owtLog) ? owtLog : [];
+      // Dezelfde fout vlak achter elkaar (bijv. bij elke paginawijziging): één regel met een teller.
+      const vorige = lijst[lijst.length - 1];
+      if (vorige && vorige.module === regel.module && vorige.code === regel.code && regel.tijd - vorige.tijd < 60000) {
+        vorige.aantal = (vorige.aantal || 1) + 1;
+        vorige.tijd = regel.tijd;
+      } else lijst.push(regel);
+      await chrome.storage.local.set({ owtLog: lijst.slice(-LOG_MAX) });
+    }).catch(() => {});
+    return logRij;
+  }
+  /* Iets lukte niet: melding met code voor de gebruiker, regel in het logboek. Staat er iets persoonlijks in de tekst
+   * (zoals een categorienaam), geef dan in details een eigen `tekst` voor het logboek zonder die naam. */
+  function fout(module, code, tekst, details = {}) {
+    melding(`${tekst} [${code}]`, 6000, true);
+    return log(module, code, { tekst, ...details });
+  }
+  const versie = () => { try { return chrome.runtime.getManifest().version; } catch { return '?'; } };
+
+  /* Zelftest: de selectors waar de extensie op leunt, met hoeveel er op deze pagina zijn en hoeveel zichtbaar.
+   * `wanneer` zegt wanneer hij er hoort te zijn: altijd, bij een open mail of bij opstellen. */
+  const ZELFTEST = [
+    { naam: 'lint-tabs', sel: '#tablist [role="tab"]', wanneer: 'altijd' },
+    { naam: 'lint-paneel', sel: '#BottomBar [role="tabpanel"]', wanneer: 'altijd' },
+    { naam: 'lint-nieuw', sel: aria('button', L.nieuw), wanneer: 'altijd' },
+    { naam: 'lint-categoriseren', sel: aria('button', L.categoriseren), wanneer: 'mail' },
+    { naam: 'lint-archiveren', sel: aria('button', L.archiveren), wanneer: 'mail' },
+    { naam: 'zoekveld', sel: '#topSearchInput', wanneer: 'altijd' },
+    { naam: 'mappen', sel: '[data-app-section="NavigationPane"] [role="treeitem"]', wanneer: 'altijd' },
+    { naam: 'mappen-kopregel', sel: '[data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"]', wanneer: 'altijd' },
+    { naam: 'favorieten-labels', sel: '[data-app-section="NavigationPane"] [data-icon-name="TagIconBundle"]', wanneer: 'altijd' },
+    { naam: 'mail-onderwerp', sel: '[role="heading"][id$="_SUBJECT"]', wanneer: 'mail' },
+    { naam: 'mail-berichtacties', sel: aria('[role="toolbar"]', L.berichtacties), wanneer: 'mail' },
+    { naam: 'mail-doorsturen', sel: `${aria('button', L.doorsturen)},${aria('[role="menuitem"]', L.doorsturen)}`, wanneer: 'mail' },
+    { naam: 'opstellen-aan', sel: `${aria('[contenteditable="true"]', L.aan)},${aria('input', L.aan)}`, wanneer: 'opstellen' },
+    { naam: 'opstellen-berichttekst', sel: aria('div[contenteditable="true"]', L.berichttekst), wanneer: 'opstellen' },
+    { naam: 'opstellen-verzenden', sel: aria('button', L.verzenden), wanneer: 'opstellen' },
+    { naam: 'rv-tab', sel: '#owt-rv-tab', wanneer: 'altijd' },
+    { naam: 'rv-balk', sel: '#owt-rv-balk', wanneer: 'altijd' },
+  ];
+  function zelftest() {
+    const tel = (sel) => { const a = [...document.querySelectorAll(sel)]; return { n: a.length, zichtbaar: a.filter(zichtbaar).length }; };
+    const context = {
+      mail: tel('[role="heading"][id$="_SUBJECT"]').n > 0,
+      opstellen: tel(aria('div[contenteditable="true"]', L.berichttekst)).zichtbaar > 0,
+    };
+    const regels = ZELFTEST.map((t) => {
+      const { n, zichtbaar: z } = tel(t.sel);
+      const nodig = t.wanneer === 'altijd' || context[t.wanneer];
+      return { naam: t.naam, wanneer: t.wanneer, n, zichtbaar: z, ok: nodig ? n > 0 : null };
+    });
+    /* Knopnamen in het lint en boven de mail (geen persoonsgegevens; helpt een hernoemde knop te vinden). */
+    /* Alleen het lint en de vaste werkbalken boven/onder de mail; niet de lijst, bijlagen of het opstelvenster. */
+    const balken = ['#outerRibbonContainer', aria('[role="toolbar"]', L.berichtacties), aria('[role="toolbar"]', L.snelleActies)].join(',');
+    const knopNamen = [...document.querySelectorAll(balken)]
+      .flatMap((b) => [...b.querySelectorAll('button[aria-label], [role="menuitem"][aria-label], [role="button"][aria-label]')])
+      .map((b) => b.getAttribute('aria-label').replace(/[^\s<>"';,]+@[^\s<>"';,]+/g, '<adres>').slice(0, 40));
+    return { context, regels, knopNamen: [...new Set(knopNamen)].slice(0, 60) };
   }
 
   function toets(doel, key) {
@@ -122,13 +210,15 @@
   }
 
   /* De Doorsturen-knop van de open mail: bij voorkeur bovenaan in "Berichtacties", niet het menu-item onderaan. */
+  /* Gemeten 2026-12-16: in "Berichtacties" is Doorsturen een div[role=menuitem] (geen button); in "Snelle acties"
+   * onderaan een button[role=menuitem]. Voorkeur: Berichtacties, dan iets anders boven, dan Snelle acties. */
   function doorsturenKnop() {
-    const kandidaten = [...document.querySelectorAll(aria('button', L.doorsturen))]
+    const kandidaten = [...document.querySelectorAll(`${aria('button', L.doorsturen)},${aria('[role="menuitem"]', L.doorsturen)}`)]
       .filter((b) => zichtbaar(b) && !b.closest('[role="menu"]') && b.closest(LEESWEERGAVE));
     const snel = aria('[role="toolbar"]', L.snelleActies);
     const acties = aria('[role="toolbar"]', L.berichtacties);
-    const boven = kandidaten.filter((b) => b.getAttribute('role') !== 'menuitem' && !b.closest(snel));
-    const inActies = boven.filter((b) => b.closest(acties));
+    const inActies = kandidaten.filter((b) => b.closest(acties));
+    const boven = kandidaten.filter((b) => !b.closest(snel));
     return (inActies.length ? inActies : boven.length ? boven : kandidaten)[0] || null;
   }
 
@@ -166,6 +256,19 @@
   function verzendKnop() {
     return eerste(document, aria('button', L.verzenden));
   }
+  /* Native knop voor een nieuwe mail (lint). Eén plek, zodat Nieuw en Templates dezelfde knop zoeken. */
+  function nieuwKnop() {
+    return eerste(document, aria('button', L.nieuw));
+  }
+  /* E-mailadressen van de ontvanger-pillen in een Aan-veld. Gemeten 2026-12-16: na Enter staat de ontvanger in het
+   * veld als span[aria-label="<weergavenaam> <adres>"] (of alleen het adres). Kleine letters. */
+  function ontvangers(veld) {
+    const adressen = [];
+    for (const n of veld?.querySelectorAll('[aria-label*="@"]') || []) {
+      for (const a of n.getAttribute('aria-label').match(/[^\s<>"';,]+@[^\s<>"';,]+/g) || []) adressen.push(a.toLowerCase());
+    }
+    return [...new Set(adressen)];
+  }
   function archiefKnop() {
     const b = eerste(document, aria('button', L.archiveren));
     return b && !b.disabled ? b : null;
@@ -175,6 +278,8 @@
   function rvbalk() {
     let balk = document.getElementById('owt-rv-balk');
     if (balk?.isConnected) return balk;
+    // Zonder lint-tabs (zoals in een mail in een nieuw venster) geen RV-balk: er is dan ook geen RV-tab.
+    if (!document.getElementById('tablist')) return null;
     const buiten = document.getElementById('outerRibbonContainer');
     const paneel = buiten?.closest('[role="tabpanel"]') || eerste(document, '#BottomBar [role="tabpanel"]') || eerste(document, '[role="tabpanel"]');
     if (!paneel) return null;
@@ -228,7 +333,7 @@
         if (a?.id !== id) return;
         clearTimeout(timer);
         document.removeEventListener('owt-api-antwoord', luister);
-        klaar({ ok: !!a.ok, fout: a.fout || '' });
+        klaar({ ok: !!a.ok, fout: a.fout || '', data: a.data ?? null });
       }
       document.addEventListener('owt-api-antwoord', luister);
       // Geen window.postMessage: Outlook leest elk message-bericht met JSON.parse (zie brug.js).
@@ -238,5 +343,6 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, rvbalk, sectie, weg, icoon, api };
+  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, nieuwKnop, ontvangers, rvbalk, sectie, weg, icoon, api,
+    log, fout, zelftest, versie };
 })();

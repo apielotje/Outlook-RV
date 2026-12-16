@@ -104,6 +104,8 @@
     const { id, soort } = v || {};
     const terug = (x) => document.dispatchEvent(new CustomEvent('owt-api-antwoord', { detail: JSON.stringify({ id, ...x }) }));
     try {
+      // Voor het diagnoserapport: heeft de brug al headers van Outlook gezien? (Alleen ja/nee, nooit de headers zelf.)
+      if (soort === 'status') { terug({ ok: true, data: { rest: !!rest, owa: !!owa } }); return; }
       if (!SOORTEN[soort]) throw new Error(`onbekend: ${soort}`);
       await SOORTEN[soort](v);
       terug({ ok: true });

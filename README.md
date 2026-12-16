@@ -17,7 +17,7 @@ categorieën. Alles draait lokaal in je browser. Werkt op `outlook.cloud.microso
    aangemaakt, gebruikt de extensie automatisch als labels.
 
 ## Functies
-In het lint staat een eigen tab **RV** (standaard open) met helemaal links **✎ Nieuw**, daarna Focus, het
+In het lint staat een eigen tab **RV** (standaard open) met helemaal links **Nieuw**, daarna Focus, Templates, het
 **To-Do-icoon** (linkjes beheren) en als laatste de instellingenknop **⚙**. To-Do en deeplink staan naast de labels
 boven de geopende mail.
 
@@ -25,13 +25,23 @@ boven de geopende mail.
 |---|---|---|
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` maakt de mappenlijst smaller (alleen iconen) en verbergt het account | CSS |
-| To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, verstuurt direct en archiveert het origineel | Doorsturen |
-| Snel labelen | Knoppen per label; de categorieën leest hij automatisch uit Outlook en het menu blijft onzichtbaar (↻ ververst) | Categoriseren |
+| To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, controleert dat de ontvanger precies het To-Do-adres is, verstuurt en archiveert het origineel (en meldt het als iets daarvan niet lukt) | Doorsturen |
+| Snel labelen | Knoppen per label, in de volgorde en kleuren van je labels bij Favorieten; het menu Categoriseren blijft onzichtbaar. Klik op een label in Favorieten zoekt die categorie in de huidige map | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |
-| Templates | Knop 📝 Templates in de RV-balk opent een modal; ook een keuzelijst boven het berichtveld. Variabelen: `{naam}`/`[naam]` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
+| Templates | Knop Templates in de RV-balk opent een modal (kiezen, maken, bewerken, verwijderen); in het bericht via rechtermuisknop > Template plakken. Variabelen: `{naam}`/`[naam]` `{voornaam}` `{achternaam}` `{email}` `{datum}` | – |
 
 Elke module zet je aan of uit in het zijpaneel. Je **gegevens** (borden, templates, labels) staan alleen lokaal in
 Chrome, niet in deze openbare repo.
+
+Ook in een mail die je in een nieuw venster opent (dubbelklik) staan de labels, To-Do en deeplink, en werkt het
+opschonen. Gebruik je Outlook als app (PWA), dan opent ⚙ de instellingen als klein los venster naast Outlook, omdat een
+appvenster geen zijpaneel heeft.
+
+## Werkt iets niet?
+Elke mislukte stap geeft een melding met een code tussen `[ ]`, bijvoorbeeld `[TODO-ONTVANGER]`. Open het zijpaneel,
+klik bij **Diagnose** op **Rapport kopiëren** (met Outlook open) en geef dat aan wie het moet oplossen. Het rapport
+bevat de versie, een zelftest van de pagina en de laatste foutcodes, maar geen mailinhoud, namen, adressen, URL's of
+ID's. Wat de codes betekenen: [docs/foutcodes.md](docs/foutcodes.md).
 
 ### To-Do-parser
 Een doorgestuurde To-Do-mail begint met twee regels die je parser kan uitlezen:
@@ -61,7 +71,7 @@ Er wordt nooit iets verwijderd. Met git kan het ook: `git pull` en dan ↻ bij d
 | `hulp.js` | `Hulp`: aria-labels (NL/EN), gedeelde balken, melding, React-invoer |
 | `start.js` | Start alles (staat als laatste in het manifest) |
 | `stijl.css` | Verberg-lijst en stijl van de eigen knoppen |
-| `paneel.html/.js` + `gegevens.js` | Zijpaneel: schakelaars per module en de gegevens |
+| `paneel.html/.js` + `gegevens.js` + `diagnose.js` | Zijpaneel: schakelaars per module, de gegevens en het diagnoserapport |
 | `background.js` | Opent het zijpaneel; controleert elk uur op updates |
 | `github.js` / `bijwerken.js` / `map.js` | Zelf bijwerken vanaf GitHub |
 | `welkom.html/.js` | Welkomstpagina: extensiemap aanwijzen |
