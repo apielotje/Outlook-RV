@@ -32,6 +32,10 @@
     '[aria-label="Reading Pane"]',
     '[aria-label="Leesvenster"]',
     '[role="main"]',
+    // Mail in een nieuw venster: geen role=main; het onderwerp zit in #ItemReadingPaneContainer binnen
+    // data-app-section Form_Content (gemeten 2026-12-16). Het lint valt daar buiten.
+    '[data-app-section="Form_Content"]',
+    '#ItemReadingPaneContainer',
   ].join(',');
 
   const esc = (s) => (globalThis.CSS?.escape ? CSS.escape(s) : String(s).replace(/"/g, '\\"'));

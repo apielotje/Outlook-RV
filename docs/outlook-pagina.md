@@ -312,6 +312,9 @@ Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met d
   (ook `#owt-verbergen`, `#owt-focus-stijl`) en zet `data-owt-rv` op `<html>`, maar Chrome laadt daar **geen content
   scripts en geen stijl.css** (about:blank valt niet onder de `matches`). Gevolg tot en met 0.14.3: samenvat-knop en
   knopteksten terug, geen labels/To-Do/deeplink.
+- **Geen `[role=main]`** in dat venster: het onderwerp zit in `#ItemReadingPaneContainer` binnen
+  `[data-app-section="Form_Content"]` (in het hoofdvenster bestaat Form_Content niet; het lint valt erbuiten). Tot
+  0.15.0 stond die niet in `Hulp.LEESWEERGAVE`, dus laadde de extensie wel (opschonen werkte) maar kwam er geen kopbalk.
 - In het venster: `[role=heading][id$="_SUBJECT"]`, `[role=toolbar]` Berichtacties (Doorsturen = `div[role=menuitem]`) en
   Snelle acties, een eigen lint met o.a. Archiveren, Categoriseren, Verwijderen (geen `#tablist`), `data-app-section`
   CopilotDabRibbon, Form_Content, ItemContainer.

@@ -140,12 +140,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
      * vanuit het hoofdvenster (onderwerp, Berichtacties met div[role=menuitem], een eigen lint met Categoriseren). */
     window.openLosVenster = () => {
       const w = window.open('about:blank', '_blank', 'width=900,height=700');
-      w.document.body.innerHTML = '<div role="main" aria-label="Leesvenster"><div data-app-section="ItemContainer">'
+      // Gemeten: geen role=main; kop in #ItemReadingPaneContainer binnen Form_Content
+      w.document.body.innerHTML = '<div id="appContainer"><div data-app-section="Form_Content"><div id="ItemReadingPaneContainer"><div data-app-section="ItemContainer">'
         + '<div><span role="heading" id="CONV_los_SUBJECT">Onderwerp</span></div>'
         + '<div role="toolbar" aria-label="Berichtacties"><div role="menuitem" aria-label="Beantwoorden"><i aria-hidden="true">↩</i><span>Beantwoorden</span></div>'
         + '<div role="menuitem" aria-label="Doorsturen"><i aria-hidden="true">→</i><span>Doorsturen</span></div></div>'
         + '<button id="samenvat" aria-label="Maak een samenvatting van dit e-mailbericht">Maak een samenvatting van dit e-mailbericht</button>'
-        + '<button aria-label="Categoriseren">Categoriseren</button></div></div>';
+        + '</div></div></div><button aria-label="Categoriseren">Categoriseren</button></div>';
       return true;
     };
     window.geklikt = [];
