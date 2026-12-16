@@ -892,8 +892,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   ghVragen.length = 0;
   await pn.click('#bw-doe');
   check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'nieuwe versie gevonden');
-  check(await pn.locator('#bw-kaart').getAttribute('data-staat') === 'nieuw' && await pn.locator('#bw-kaart .bw-icoon svg').count() === 1,
-    'bijwerken: statuskaart oranje met pijl bij een nieuwe versie');
+  check(await pn.locator('#bw-kop').getAttribute('data-staat') === 'nieuw' && await pn.locator('#bw-kop .bw-icoon svg').count() === 1,
+    'bijwerken: oranje pijl-icoon bij een nieuwe versie');
   check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet');
   check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
 

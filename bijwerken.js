@@ -45,7 +45,7 @@
 
   /* ---------- Bijwerken ---------- */
   async function bijwerken(geforceerd = false) {
-    if (!map) { $('bw-instellen').open = true; throw new Error('Kies eerst de extensiemap (onder Meer). Dat hoeft maar één keer.'); }
+    if (!map) { $('bw-instellen').open = true; throw new Error('Kies eerst de extensiemap (Instellen).'); }
     if (!(await ExtMap.toestemming(map))) throw new Error('Geen toestemming om in de extensiemap te schrijven.');
     await ExtMap.controleer(map);
 
@@ -87,35 +87,30 @@
     $('bw-melding').classList.toggle('fout', fout);
   }
 
-  /* Lijn-iconen voor de statuskaart (currentColor). */
+  /* Rond statusicoon voor de statusregel (lijn-iconen, currentColor). */
   const ICOON = {
     ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     nieuw: '<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
     fout: '<path d="M12 6v8M12 18v.01"/>',
     onbekend: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>',
   };
-  const tijd = (t) => {
-    const d = new Date(t), uur = d.toLocaleTimeString('nl-NL', { timeStyle: 'short' });
-    return d.toDateString() === new Date().toDateString() ? `vandaag ${uur}` : `${d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} ${uur}`;
-  };
 
   async function toon() {
     map = (await ExtMap.lees()) || null;
     const { update, bijgewerkt } = await chrome.storage.local.get(['update', 'bijgewerkt']);
+    const s = $('bw-status');
     const staat = !update ? 'onbekend' : update.fout ? 'fout' : update.beschikbaar ? 'nieuw' : 'ok';
-    $('bw-kaart').dataset.staat = staat;
-    $('bw-kaart').querySelector('.bw-icoon').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICOON[staat]}</svg>`;
-    $('bw-status').textContent = {
-      onbekend: 'Nog niet gecontroleerd', fout: 'Controleren lukte niet', ok: 'Je bent bij',
-      nieuw: `Versie ${update?.laatste} staat klaar`,
-    }[staat];
-    $('bw-sub').textContent = `Versie ${huidig.version}` + (update?.tijd ? ` · gecontroleerd ${tijd(update.tijd)}` : '');
-    $('bw-sub').title = update?.fout || '';
+    $('bw-kop').dataset.staat = staat;
+    $('bw-kop').querySelector('.bw-icoon').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICOON[staat]}</svg>`;
+    if (!update) s.textContent = `Versie ${huidig.version}`;
+    else if (update.fout) s.textContent = `Versie ${huidig.version} · controleren mislukt`;
+    else if (update.beschikbaar) s.textContent = `Versie ${update.laatste} staat klaar (je hebt ${huidig.version})`;
+    else s.textContent = `Nieuwste versie (${huidig.version})`;
     $('bw-doe').textContent = update?.beschikbaar ? `Bijwerken naar ${update.laatste}` : 'Controleren';
     $('bw-doe').classList.toggle('opvallend', !!update?.beschikbaar);
-    $('bw-laatst').textContent = bijgewerkt?.commit ? `Laatst bijgewerkt: ${bijgewerkt.commit.slice(0, 7)}, ${tijd(bijgewerkt.tijd)}` : '';
-    $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap gekozen.';
-    $('bw-kies').textContent = map ? 'Andere map kiezen' : 'Extensiemap kiezen';
+    $('bw-laatst').textContent = bijgewerkt?.commit ? `Laatst bijgewerkt: ${bijgewerkt.tak} ${bijgewerkt.commit.slice(0, 7)}, ${new Date(bijgewerkt.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
+    $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap';
+    $('bw-kies').textContent = map ? 'Andere map' : 'Map kiezen';
     $('bw-vergeet').hidden = !map;
     if (!map) $('bw-instellen').open = true;
   }

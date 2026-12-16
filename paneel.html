@@ -52,8 +52,20 @@
     button:hover { border-color: var(--accent); }
     button.opvallend { background: var(--accent); border-color: var(--accent); color: var(--op-accent); }
     button:disabled { opacity: .6; cursor: wait; }
-    #bw-melding { min-height: 1.4em; color: var(--accent-tekst); }
+    #bijwerken { margin-top: 24px; padding: 14px 16px; border: 1px solid var(--rand); border-radius: 10px;
+      background: color-mix(in srgb, var(--rand) 28%, transparent); }
+    #bijwerken h2 { margin: 0 0 4px; font-size: 15px; }
+    .bw-kop { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+    #bw-status { margin: 0; font-size: 13px; color: var(--tekst-2); }
+    .bw-icoon { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--rand); color: var(--tekst-2); }
+    .bw-icoon svg { width: 16px; height: 16px; }
+    .bw-kop[data-staat="ok"] .bw-icoon { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-tekst); }
+    .bw-kop[data-staat="nieuw"] .bw-icoon { background: #e8912d; color: #fff; }
+    .bw-kop[data-staat="fout"] .bw-icoon { background: color-mix(in srgb, var(--fout) 18%, transparent); color: var(--fout); }
+    #bw-melding { margin: 8px 0 0; font-size: 12px; color: var(--accent-tekst); }
+    #bw-melding:empty, #bw-laatst:empty { display: none; }
     #bw-melding.fout { color: var(--fout); }
+    #bw-laatst { margin: 6px 0 0; font-size: 11px; color: var(--tekst-2); }
     details { margin-top: 12px; border-top: 1px solid var(--rand); padding-top: 8px; }
     summary { cursor: pointer; color: var(--tekst-2); }
     .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -61,18 +73,12 @@
       border: 1px solid var(--rand-2); border-radius: 6px; background: transparent; color: inherit; }
     textarea.fout { border-color: var(--fout); }
     code { font-size: 11px; }
-    .bw-kaart { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--rand); border-radius: 10px; }
-    .bw-icoon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--rand); color: var(--tekst-2); }
-    .bw-icoon svg { width: 20px; height: 20px; }
-    .bw-tekst { flex: 1; min-width: 0; }
-    #bw-status { font-weight: 600; }
-    .bw-kaart[data-staat="ok"] .bw-icoon { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-tekst); }
-    .bw-kaart[data-staat="nieuw"] { border-color: #e8912d; }
-    .bw-kaart[data-staat="nieuw"] .bw-icoon { background: #e8912d; color: #fff; }
-    .bw-kaart[data-staat="fout"] .bw-icoon { background: color-mix(in srgb, var(--fout) 18%, transparent); color: var(--fout); }
-    #bw-instellen > * { margin-top: 8px; }
-    #bw-melding:empty { display: none; }
-    #bw-instellen { border-top: 0; padding-top: 0; }
+    #bijwerken .rij { gap: 6px; }
+    #bijwerken button { padding: 5px 11px; font-size: 13px; }
+    #bw-instellen { margin-top: 12px; padding-top: 10px; }
+    #bw-instellen summary { font-size: 12px; }
+    #bw-instellen[open] summary { margin-bottom: 8px; }
+    #bw-map { margin: 0 0 8px; font-size: 12px; color: var(--tekst-2); word-break: break-word; }
   </style>
 </head>
 <body>
@@ -91,18 +97,17 @@
 
   <section id="bijwerken">
     <h2>Bijwerken</h2>
-    <div class="bw-kaart" id="bw-kaart" data-staat="onbekend">
-      <span class="bw-icoon" aria-hidden="true"></span>
-      <div class="bw-tekst"><div id="bw-status"></div><small id="bw-sub"></small></div>
+    <div class="bw-kop" id="bw-kop" data-staat="onbekend"><span class="bw-icoon" aria-hidden="true"></span><p id="bw-status"></p></div>
+    <div class="rij">
       <button id="bw-doe">Controleren</button>
+      <button id="bw-forceer" title="Alles ophalen wat afwijkt, ook zonder nieuw versienummer">Geforceerd</button>
     </div>
     <p id="bw-melding" role="status"></p>
+    <p id="bw-laatst"></p>
     <details id="bw-instellen">
-      <summary>Meer</summary>
-      <div class="rij"><button id="bw-forceer" title="Haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer">Geforceerd bijwerken</button></div>
+      <summary>Instellen</summary>
       <p id="bw-map"></p>
-      <div class="rij"><button id="bw-kies">Extensiemap kiezen</button><button id="bw-vergeet">Vergeten</button></div>
-      <small id="bw-laatst"></small>
+      <div class="rij"><button id="bw-kies">Map kiezen</button><button id="bw-vergeet">Vergeten</button></div>
     </details>
   </section>
 

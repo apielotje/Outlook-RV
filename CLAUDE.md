@@ -115,7 +115,8 @@ zelf bijwerken vanaf deze openbare repo.
 - `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen, met per (sub)groep een schakelaar die alles
   in één keer aan/uit zet (half aan = tussenstand). Sectie Gegevens (JSON) is weg sinds 0.16.0 (gebruiker: overbodig);
   de opgeslagen `gegevens` blijven werken, maar borden/labels/verbergen/focusSelectors zijn niet meer in het paneel te
-  bewerken (links via het To-Do-icoon, templates via de modal). Bijwerken = statuskaart (icoon + één knop), de rest onder Meer.
+  bewerken (links via het To-Do-icoon, templates via de modal). Bijwerken = zelfde blok als Simulise-RV (Controleren + Geforceerd, Instellen
+  ingeklapt; wens gebruiker), met een rond statusicoon voor de statusregel (`#bw-kop[data-staat]`).
   `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
   `diagnose.js`: sectie Diagnose (aantal fouten, Rapport kopiëren, Logboek wissen).
 - **Mail in een nieuw venster**: Outlook vult een about:blank-venster vanuit het hoofdvenster; manifest heeft daarom
