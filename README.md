@@ -25,6 +25,7 @@ boven de geopende mail.
 |---|---|---|
 | Interface opschonen | Verbergt Premium, Nu vergaderen, Mijn dag, Viva Insights, Apps, advertenties, de losse samenvat-knop + je eigen selectors; antwoordknoppen icoon-only (zonder flikkering) | CSS |
 | Focus-modus | Knop ◧ Focus in de RV-tab of `Alt+Shift+F` maakt de mappenlijst smaller (alleen iconen) en verbergt het account | CSS |
+| Tellers | Aantal gesprekken in Postvak IN naast elk label in Favorieten; Postvak IN rood boven 30 items, met hooguit eens per 2 uur een opruimmelding | REST (alleen tellen) |
 | To-Do router | Menu ✓ To-Do naast de labels: vult Aan + deeplink/labels in de body, controleert dat de ontvanger precies het To-Do-adres is, verstuurt en archiveert het origineel (en meldt het als iets daarvan niet lukt) | Doorsturen |
 | Snel labelen | Knoppen per label, in de volgorde en kleuren van je labels bij Favorieten; het menu Categoriseren blijft onzichtbaar. Klik op een label in Favorieten zoekt die categorie in de huidige map | Categoriseren |
 | Deeplink | 🔗 naast de labels kopieert `…/mail/deeplink/read/{ItemID}` | URL |

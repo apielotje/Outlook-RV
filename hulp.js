@@ -134,6 +134,7 @@
     { naam: 'mappen', sel: '[data-app-section="NavigationPane"] [role="treeitem"]', wanneer: 'altijd' },
     { naam: 'mappen-kopregel', sel: '[data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"]', wanneer: 'altijd' },
     { naam: 'favorieten-labels', sel: '[data-app-section="NavigationPane"] [data-icon-name="TagIconBundle"]', wanneer: 'altijd' },
+    { naam: 'postvak-in-aantal', sel: '[data-app-section="NavigationPane"] [role="treeitem"][title^="Postvak IN - "], [data-app-section="NavigationPane"] [role="treeitem"][title^="Inbox - "]', wanneer: 'altijd' },
     { naam: 'mail-onderwerp', sel: '[role="heading"][id$="_SUBJECT"]', wanneer: 'mail' },
     { naam: 'mail-berichtacties', sel: aria('[role="toolbar"]', L.berichtacties), wanneer: 'mail' },
     { naam: 'mail-doorsturen', sel: `${aria('button', L.doorsturen)},${aria('[role="menuitem"]', L.doorsturen)}`, wanneer: 'mail' },
@@ -201,6 +202,20 @@
   // sessionStorage owt-test-app: alleen voor tools/test.js (Chromium kan display-mode niet nabootsen).
   const alsApp = () => ['standalone', 'window-controls-overlay', 'minimal-ui']
     .some((m) => globalThis.matchMedia?.(`(display-mode: ${m})`).matches) || sessionStorage.getItem('owt-test-app') === '1';
+
+  /* Labels in het blok Favorieten van de mappenlijst: treeitems met het tag-icoon tussen de eerste kopregel
+   * (aria-level 1) en de volgende (gemeten 2026-12-13). Geeft [{ item, naam }] in schermvolgorde. */
+  function favorietLabels() {
+    const alle = [...document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"]')];
+    const kop = alle.findIndex((i) => i.getAttribute('aria-level') === '1');
+    if (kop < 0) return [];
+    const eind = alle.findIndex((i, n) => n > kop && i.getAttribute('aria-level') === '1');
+    return alle.slice(kop + 1, eind < 0 ? undefined : eind)
+      .filter((i) => i.querySelector('[data-icon-name="TagIconBundle"]'))
+      .map((item) => ({ item, naam: ((item.querySelector(':scope > span') || item).textContent || '')
+        .replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim() }))
+      .filter((x) => x.naam);
+  }
 
   /* Onderwerp-koppen van geopende mails (één per bericht). */
   function onderwerpen() {
@@ -352,6 +367,6 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, alsApp, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, nieuwKnop, ontvangers, rvbalk, sectie, weg, icoon, api,
+  globalThis.Hulp = { L, LEESWEERGAVE, alsApp, favorietLabels, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, nieuwKnop, ontvangers, rvbalk, sectie, weg, icoon, api,
     log, fout, zelftest, versie };
 })();

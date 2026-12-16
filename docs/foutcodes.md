@@ -23,6 +23,7 @@ Nieuwe code nodig? Voeg hem hier toe, met module, wat de gebruiker merkt en waar
 | `TODO-ARCHIEFKNOP` | todo | Verzonden, knop Archiveren niet gevonden; niet gearchiveerd | `L.archiveren`; zelftest `lint-archiveren` |
 | `TODO-ARCHIEF` | todo | Archiveren aangeklikt maar niet bevestigd (URL hetzelfde én kop van de mail nog daar) | Afgeleid, niet gemeten: na archiveren gaat Outlook naar een andere mail. Klopt dat nog? |
 | `NIEUW-KNOP` | nieuw | Knop "Nieuwe e-mail" niet gevonden | `L.nieuw`; zelftest `lint-nieuw` |
+| `TELLER-OPHALEN` | teller | Alleen in het logboek: de tellers naast de labels konden niet worden opgehaald (REST-fout, `fout`). Geen melding; volgende poging over een minuut | `brug.js` labelTellers; `/api/v2.0/me/mailfolders/inbox/messages` met `$filter=Categories/any(...)` |
 | `TPL-NIEUW` | templates | Template gekozen zonder opstelvenster, en "Nieuwe e-mail" niet gevonden | `Hulp.nieuwKnop()` |
 | `TPL-VELD` | templates | Nieuw bericht geopend, berichtveld niet gevonden | `L.berichttekst` |
 | `TPL-INVOEGEN` | templates | `execCommand('insertHTML')` weigerde (geen focus/cursor in het bericht) | `invoegen()` |

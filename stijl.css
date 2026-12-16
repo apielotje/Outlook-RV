@@ -317,3 +317,19 @@ html[data-owt-focus] .owt-focus-account-inhoud { display: none !important; }
 .owt-templates-knop svg { display: block; }
 /* Template plakken in Outlooks eigen rechtsklikmenu (kopie van het item Plakken) en de lijst ernaast. */
 .owt-template-plak-icoon { width: 20px; height: 20px; }
+
+/* Tellers (modules/teller.js): aantal gesprekken naast een label in Favorieten, en rood getal bij een volle inbox. */
+[data-app-section="NavigationPane"] [role="treeitem"][data-owt-teller] { position: relative; }
+[data-app-section="NavigationPane"] [role="treeitem"][data-owt-teller]::after {
+  content: attr(data-owt-teller); position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  font-size: 12px; font-weight: 600; color: var(--colorNeutralForeground3, #8a8a8a); pointer-events: none;
+}
+[data-app-section="NavigationPane"] [data-owt-vol] { color: #e05555 !important; }
+#owt-opruim { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: rgba(0, 0, 0, .35); }
+#owt-opruim .owt-opruim-kaart { max-width: 360px; padding: 20px 22px; border-radius: 10px; border-left: 5px solid #e05555;
+  background: var(--colorNeutralBackground1, #fff); color: var(--colorNeutralForeground1, #222); box-shadow: 0 8px 30px rgba(0, 0, 0, .3);
+  font: 14px/1.4 'Segoe UI', system-ui, sans-serif; }
+#owt-opruim .owt-opruim-titel { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+#owt-opruim .owt-opruim-tekst { margin-bottom: 14px; }
+#owt-opruim .owt-opruim-knop { font: inherit; padding: 6px 14px; border-radius: 6px; border: 0; cursor: pointer;
+  background: var(--colorBrandBackground, #0f6cbd); color: #fff; }

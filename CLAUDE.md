@@ -30,7 +30,7 @@ zelf bijwerken vanaf deze openbare repo.
   en onthoudt alleen de headers (token, in het geheugen) van `/api/(v2.0|beta)/me/…` en `/owa/service.svc`. Stuurt
   op verzoek (`Hulp.api(soort, …)` via CustomEvents `owt-api`/`owt-api-antwoord` op document, detail = JSON-tekst; NIET
   window.postMessage: Outlook leest elk message-bericht met JSON.parse en gooide dan fouten, 0.14.0) hetzelfde verzoek als Outlook.
-  Hulpjes klaar: `restGet` (REST met Outlooks headers), `mapAlsEws` (translateExchangeIds restId->ewsId),
+  Soort `labelTellers` (alleen lezen, voor teller.js). Hulpjes klaar: `restGet` (REST met Outlooks headers), `mapAlsEws` (translateExchangeIds restId->ewsId),
   `owaActie` (service.svc, inhoud in de header `x-owa-urlpostdata`, zoals Outlook). Nog geen soorten: bedoeld voor
   To-Do doorsturen en archiveren (archiveren = `ApplyConversationAction` `Move`, gemeten). Gemeten in
   docs/outlook-pagina.md "Verzoeken naar de server".
@@ -111,6 +111,14 @@ zelf bijwerken vanaf deze openbare repo.
   Daarnaast, voor andere tekstvelden: "Template plakken" > per template een item (Chrome `contextMenus`, opgebouwd in
   background.js uit `gegevens.templates`, opnieuw bij elke wijziging). De klik stuurt `template-plakken` naar het
   tabblad; templates.js plakt dan op de plek van de cursor (rechtsklik zet de cursor), anders bovenaan.
+- `modules/teller.js` (0.17.0): naast elk label in Favorieten het aantal GESPREKKEN met dat label in Postvak IN (wens
+  gebruiker: wat je in de lijst ziet). Via `brug.js` soort `labelTellers` (REST, `$select=ConversationId`, unieke
+  gesprekken tellen; gemeten 2026-12-16 ±80 ms per label). Getal als `data-owt-teller` op de treeitem, getoond met
+  `::after` (stijl.css); `Ext.volg` zet het terug na opnieuw tekenen. Ververst bij laden, 2 s na een URL-wissel en elke
+  minuut; zonder REST-headers (Outlook deed nog geen REST-verzoek) elke 10 s opnieuw. Postvak IN: aantal uit de
+  `title` "Postvak IN - 52 items (0 ongelezen)" (gemeten; het zichtbare getal is een span "[52]"); boven 30 rood
+  (`data-owt-vol`) en hooguit eens per 2 uur de melding `#owt-opruim` ("Ruben, je inbox heeft meer dan 30 mails…",
+  wens gebruiker; tijd in chrome.storage.local `opruimMelding`).
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen, met per (sub)groep een schakelaar die alles

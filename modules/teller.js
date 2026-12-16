@@ -1,0 +1,103 @@
+/* Tellers in de mappenlijst.
+ * - Rechts naast elk label in Favorieten: het aantal GESPREKKEN met dat label in Postvak IN (wens gebruiker: wat je in
+ *   de lijst ziet, niet de losse mails). Via brug.js (soort labelTellers, REST met Outlooks eigen sessie; alleen
+ *   ConversationId's, geen inhoud, niets bewaard). Het getal staat als attribuut data-owt-teller op de treeitem en
+ *   stijl.css toont het met ::after (overleeft het opnieuw tekenen bij hover beter dan een eigen span).
+ * - Postvak IN met meer dan VOL items: Outlooks eigen getal ("[52]", gemeten 2026-12-16; het aantal staat ook in de
+ *   title "Postvak IN - 52 items (0 ongelezen)") wordt rood, en hooguit eens per MELD_MS een melding om op te ruimen.
+ * Ververst bij het laden, 2 s na elke andere URL (mail/map gewisseld, gearchiveerd) en elke minuut. */
+Ext.register({
+  id: 'teller',
+  VOL: 30,
+  MELD_MS: 2 * 60 * 60 * 1000,
+
+  init(Ext) {
+    this._tel = {};
+    this._url = location.href;
+    this._stop = Ext.volg(() => this.zet());
+    this._interval = setInterval(() => this.haal(), 60 * 1000);
+    this.haal();
+  },
+
+  /* Getallen en rood op de (mogelijk opnieuw getekende) elementen zetten; alleen schrijven wat verandert. */
+  zet() {
+    if (location.href !== this._url) { this._url = location.href; this.straks(2000); }
+    for (const { item, naam } of Hulp.favorietLabels()) {
+      const w = this._tel[naam.toLowerCase()];
+      if (w) { if (item.getAttribute('data-owt-teller') !== w) item.setAttribute('data-owt-teller', w); }
+      else if (item.hasAttribute('data-owt-teller')) item.removeAttribute('data-owt-teller');
+    }
+    let max = 0;
+    for (const t of document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"][title]')) {
+      const m = /^(Postvak IN|Inbox) - (\d+) items?\b/i.exec(t.title || '');
+      const getal = m ? Number(m[2]) : 0;
+      max = Math.max(max, getal);
+      const vol = getal > this.VOL;
+      for (const s of t.querySelectorAll('span')) {
+        if (s.children.length || !/^\[?\d+\]?$/.test(s.textContent.trim())) continue;
+        if (vol && !s.hasAttribute('data-owt-vol')) s.setAttribute('data-owt-vol', '');
+        if (!vol && s.hasAttribute('data-owt-vol')) s.removeAttribute('data-owt-vol');
+      }
+    }
+    if (max > this.VOL) this.misschienMelden(max);
+  },
+
+  async misschienMelden(aantal) {
+    if (this._meldBezig || document.getElementById('owt-opruim')) return;
+    this._meldBezig = true;
+    try {
+      const { opruimMelding = 0 } = await chrome.storage.local.get('opruimMelding');
+      if (Date.now() - opruimMelding < this.MELD_MS) return;
+      await chrome.storage.local.set({ opruimMelding: Date.now() });
+      this.toonMelding(aantal);
+    } catch { /* extensie herladen */ } finally { this._meldBezig = false; }
+  },
+
+  toonMelding(aantal) {
+    const { el } = Hulp;
+    const sluit = () => doos.remove();
+    const knop = el('button', { class: 'owt-opruim-knop', type: 'button', text: 'Oké, ik ga opruimen' });
+    knop.addEventListener('click', sluit);
+    const doos = el('div', { id: 'owt-opruim', role: 'alertdialog', 'aria-label': 'Inbox opruimen' });
+    const kaart = el('div', { class: 'owt-opruim-kaart' });
+    kaart.append(
+      el('div', { class: 'owt-opruim-titel', text: 'Ruben, je inbox heeft meer dan ' + this.VOL + ' mails!' }),
+      el('div', { class: 'owt-opruim-tekst', text: `Er staan er nu ${aantal} in Postvak IN. Je moet opruimen!` }),
+      knop,
+    );
+    doos.append(kaart);
+    doos.addEventListener('click', (e) => { if (e.target === doos) sluit(); });
+    document.body.append(doos);
+    knop.focus();
+  },
+
+  straks(ms) { clearTimeout(this._straks); this._straks = setTimeout(() => this.haal(), ms); },
+
+  async haal() {
+    if (this._bezig) return;
+    const namen = Hulp.favorietLabels().map((x) => x.naam);
+    if (!namen.length) { this.straks(5000); return; }   // mappenlijst nog niet getekend
+    this._bezig = true;
+    const a = await Hulp.api('labelTellers', { namen }, 15000);
+    this._bezig = false;
+    if (!a.ok) {
+      // Nog geen REST-verzoek van Outlook gezien: dan kan de brug nog niet vragen; straks nog eens.
+      if (a.fout === 'geen-rest') { this.straks(10000); return; }
+      Hulp.log('teller', 'TELLER-OPHALEN', { fout: String(a.fout).slice(0, 40) });
+      return;
+    }
+    const tel = {};
+    for (const [naam, r] of Object.entries(a.data || {})) if (r?.n) tel[naam.toLowerCase()] = r.meer ? `${r.n}+` : String(r.n);
+    this._tel = tel;
+    this.zet();
+  },
+
+  destroy() {
+    this._stop?.();
+    clearInterval(this._interval);
+    clearTimeout(this._straks);
+    document.querySelectorAll('[data-owt-teller]').forEach((n) => n.removeAttribute('data-owt-teller'));
+    document.querySelectorAll('[data-owt-vol]').forEach((n) => n.removeAttribute('data-owt-vol'));
+    document.getElementById('owt-opruim')?.remove();
+  },
+});

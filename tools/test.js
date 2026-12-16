@@ -17,7 +17,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       <div style="overflow:auto;padding-left:8px;flex:1 1 auto">
         <div role="tree">
           <div role="treeitem" id="kop-favorieten" aria-level="1" aria-expanded="true"><button aria-hidden="true"><i aria-hidden="true">&#xe488;</i></button><span>Favorieten</span></div>
-          <div role="treeitem" aria-level="2" id="folder-inbox" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span><span>65</span></div>
+          <div role="treeitem" aria-level="2" id="folder-inbox" data-folder-name="postvak in" title="Postvak IN - 12 items (0 ongelezen)" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf282;</i></div><span>Postvak IN</span><span><span id="inbox-getal">[12]</span><span>items</span></span></div>
           <div role="treeitem" aria-level="2" id="folder-archief" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" class="icoon">&#xf283;</i></div><span>Archiveren</span></div>
           <div role="treeitem" aria-level="2" id="folder-label" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(63, 54, 130)">&#xf282;</i><i aria-hidden="true" style="color:rgb(167, 156, 241)">&#xf283;</i></span></i></div><span>LD</span></div>
           <div role="treeitem" aria-level="2" id="folder-label-sob" style="display:flex"><div style="display:flex;width:54px;justify-content:center"><i aria-hidden="true" data-icon-name="TagIconBundle"><span role="presentation" aria-hidden="true"><i aria-hidden="true" style="color:rgb(0, 55, 58)">&#xf282;</i><i aria-hidden="true" style="color:rgb(88, 211, 219)">&#xf283;</i></span></i></div><span>SOB</span></div>
@@ -287,6 +287,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
         sessie: h['x-owa-sessionid'], trace: h.traceparent, inhoud });
       const klasse = api.fout ? 'Error' : 'Success';
       return apiJson(r, { Body: { ResponseMessages: { Items: [{ ResponseClass: klasse, ResponseCode: api.fout ? 'ErrorAccessDenied' : 'NoError' }] } } });
+    }
+    // Tellers (brug.js labelTellers): berichten in Postvak IN met een categorie, alleen ConversationId (gemeten 2026-12-16)
+    if (u.pathname === '/api/v2.0/me/mailfolders/inbox/messages') {
+      const naam = (/eq '(.*)'\)$/.exec(u.searchParams.get('$filter') || '') || [])[1];
+      const gesprekken = { LD: ['g1', 'g1', 'g2'], Project: ['g3'] }[naam] || [];
+      api.log.push({ soort: 'teller', naam, auth: h.authorization, select: u.searchParams.get('$select') });
+      return apiJson(r, { value: gesprekken.map((c) => ({ ConversationId: c })) });
     }
     return r.fulfill({ contentType: 'text/html', body: OUTLOOK });
   });
@@ -725,6 +732,41 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   check(brugAntwoord?.id === 't1' && brugAntwoord.ok === false && /onbekend/.test(brugAntwoord.fout),
     `brug: antwoordt via eigen event (${JSON.stringify(brugAntwoord)})`);
 
+  // ---------- Tellers: gesprekken per label in Favorieten, rood Postvak IN boven 30, opruimmelding ----------
+  {
+    await page.waitForFunction(() => document.getElementById('folder-label')?.getAttribute('data-owt-teller') === '2', null, { timeout: 15000 }).catch(() => {});
+    const t = await page.evaluate(() => {
+      const l = document.getElementById('folder-label');
+      const na = getComputedStyle(l, '::after');
+      return { ld: l.getAttribute('data-owt-teller'), sob: document.getElementById('folder-label-sob').getAttribute('data-owt-teller'),
+        project: document.getElementById('folder-label-project').getAttribute('data-owt-teller'), inhoud: na.content, kleur: na.color };
+    });
+    const vragen = api.log.filter((x) => x.soort === 'teller');
+    check(t.ld === '2' && t.sob === null && t.project === '1' && t.inhoud === '"2"'
+      && vragen.length > 0 && vragen.every((x) => x.select === 'ConversationId' && x.auth === 'Bearer nep'),
+      `tellers: gesprekken per label naast Favorieten (LD 3 mails = 2 gesprekken, SOB 0 = niets; ${JSON.stringify(t)}, ${vragen.length} vragen)`);
+    // Outlook tekent een label opnieuw (hover): het getal komt terug
+    await page.evaluate(() => { const l = document.getElementById('folder-label'); l.replaceWith(l.cloneNode(true)); document.getElementById('folder-label').removeAttribute('data-owt-teller'); });
+    await page.waitForFunction(() => document.getElementById('folder-label').getAttribute('data-owt-teller') === '2', null, { timeout: 3000 }).catch(() => {});
+    check(await page.evaluate(() => document.getElementById('folder-label').getAttribute('data-owt-teller')) === '2', 'tellers: getal komt terug na opnieuw tekenen');
+
+    const rood = () => page.evaluate(() => getComputedStyle(document.getElementById('inbox-getal')).color);
+    const voor = await rood();
+    await page.evaluate(() => { const i = document.getElementById('folder-inbox'); i.title = 'Postvak IN - 52 items (0 ongelezen)'; document.getElementById('inbox-getal').textContent = '[52]'; });
+    await page.waitForSelector('#owt-opruim', { timeout: 3000 }).catch(() => {});
+    const na = await rood();
+    const melding = await page.evaluate(() => document.getElementById('owt-opruim')?.innerText || '');
+    check(voor !== 'rgb(224, 85, 85)' && na === 'rgb(224, 85, 85)' && /Ruben, je inbox heeft meer dan 30 mails/.test(melding) && /52/.test(melding),
+      `tellers: Postvak IN boven 30 rood met opruimmelding (kleur ${voor} -> ${na}; "${melding.replace(/\n/g, ' / ')}")`);
+    await page.click('#owt-opruim .owt-opruim-knop');
+    await page.evaluate(() => { document.getElementById('folder-inbox').title = 'Postvak IN - 53 items (0 ongelezen)'; });
+    await wacht(500);
+    check(await page.locator('#owt-opruim').count() === 0, 'tellers: melding sluit met de knop en komt niet meteen terug');
+    await page.evaluate(() => { const i = document.getElementById('folder-inbox'); i.title = 'Postvak IN - 12 items (0 ongelezen)'; document.getElementById('inbox-getal').textContent = '[12]'; });
+    await wacht(300);
+    check(await rood() === voor, 'tellers: onder 30 weer de gewone kleur');
+  }
+
   // Focus-modus: smaller met alleen iconen, account verborgen
   await page.click('.owt-sec-focus .owt-btn');
   await page.waitForTimeout(300);
@@ -848,7 +890,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await pn.goto(`chrome-extension://${id}/paneel.html`);
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
-  check(await pn.locator('#lijst input[type=checkbox]').count() === 6, 'zijpaneel: een schakelaar per module');
+  check(await pn.locator('#lijst input[type=checkbox]').count() === 7, 'zijpaneel: een schakelaar per module');
   check(await pn.locator('#lijst details.ext-groep').count() === 3, 'zijpaneel: drie groepen');
 
   // Gegevens-sectie is weg (gebruiker: overbodig); opgeslagen gegevens blijven werken

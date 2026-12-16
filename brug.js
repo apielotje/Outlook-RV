@@ -95,8 +95,31 @@
     return j;
   }
 
-  /* Nog geen soorten: labels gaan bewust via het menu (zie labels.js). Volgende stap: To-Do doorsturen en archiveren. */
-  const SOORTEN = {};
+  /* Labels zetten gaat bewust via het menu (zie labels.js). Hier alleen lezen. */
+  const SOORTEN = {
+    /* Aantal gesprekken per categorie in Postvak IN (modules/teller.js). Vraagt alleen ConversationId op, geen inhoud.
+     * Gemeten 2026-12-16: REST-filter Categories/any werkt, ±80 ms per label; telt unieke ConversationId's (een
+     * gesprek kan meer mails hebben). Hooguit 4 pagina's van 500 mails per label; meer = "meer: true". */
+    async labelTellers({ namen }) {
+      if (!rest) throw new Error('geen-rest');
+      const uit = {};
+      for (const naam of (Array.isArray(namen) ? namen : []).slice(0, 30)) {
+        const filter = `Categories/any(c:c eq '${String(naam).replace(/'/g, "''")}')`;
+        let pad = `/api/v2.0/me/mailfolders/inbox/messages?$filter=${encodeURIComponent(filter)}&$select=ConversationId&$top=500`;
+        const ids = new Set();
+        let paginas = 0;
+        while (pad && paginas < 4) {
+          const j = await restGet(pad);
+          for (const m of j?.value || []) ids.add(m.ConversationId);
+          paginas++;
+          const volgende = j?.['@odata.nextLink'];
+          pad = volgende ? (() => { const u = new URL(volgende, location.origin); return u.pathname + u.search; })() : null;
+        }
+        uit[naam] = { n: ids.size, meer: !!pad };
+      }
+      return uit;
+    },
+  };
 
   document.addEventListener('owt-api', async (e) => {
     let v = null;
@@ -107,8 +130,8 @@
       // Voor het diagnoserapport: heeft de brug al headers van Outlook gezien? (Alleen ja/nee, nooit de headers zelf.)
       if (soort === 'status') { terug({ ok: true, data: { rest: !!rest, owa: !!owa } }); return; }
       if (!SOORTEN[soort]) throw new Error(`onbekend: ${soort}`);
-      await SOORTEN[soort](v);
-      terug({ ok: true });
+      const data = await SOORTEN[soort](v);
+      terug({ ok: true, data: data ?? null });
     } catch (fout) {
       terug({ ok: false, fout: String(fout?.message || fout) });
     }

@@ -128,19 +128,13 @@ Ext.register({
 
   /* De labels in het blok Favorieten, of null als die (nog) niet getekend zijn. */
   favorieten() {
-    // Alleen het eerste blok (Favorieten): de treeitems na de eerste kopregel (aria-level 1) tot de volgende.
-    const alle = [...document.querySelectorAll('[data-app-section="NavigationPane"] [role="treeitem"]')];
-    const kop = alle.findIndex((i) => i.getAttribute('aria-level') === '1');
-    if (kop < 0) return null;
-    const eind = alle.findIndex((i, n) => n > kop && i.getAttribute('aria-level') === '1');
-    const items = alle.slice(kop + 1, eind < 0 ? undefined : eind).filter((i) => i.querySelector('[data-icon-name="TagIconBundle"]'));
+    // Alleen het eerste blok (Favorieten); zie Hulp.favorietLabels().
+    const items = Hulp.favorietLabels();
     if (!items.length) return null;
     const lijst = [];
     const gezien = new Set();
-    for (const item of items) {
-      const naam = ((item.querySelector(':scope > span') || item).textContent || '')
-        .replace(/[\uE000-\uF8FF\u200B-\u200F\u2060-\u206F\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
-      if (!naam || gezien.has(naam.toLowerCase())) continue;
+    for (const { item, naam } of items) {
+      if (gezien.has(naam.toLowerCase())) continue;
       gezien.add(naam.toLowerCase());
       const lagen = [...item.querySelectorAll('[data-icon-name="TagIconBundle"] i')].filter((i) => !i.children.length);
       const kleur = lagen.length ? getComputedStyle(lagen[lagen.length - 1]).color : '';

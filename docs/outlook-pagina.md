@@ -323,3 +323,12 @@ Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met d
   `#tablist`) en het venster wordt niet aangemeld voor herladen na een update (`start.js`, `window.opener`).
 - Niet gemeten met 0.15.0 erin: of labelen en To-Do in dat venster werken (menu Categoriseren en het opstelvenster
   kunnen daar anders zijn). Lukt het niet, dan komt er een foutcode.
+
+## Postvak IN en tellers per label (gemeten 2026-12-16)
+- Postvak IN in de mappenlijst: `[role=treeitem][data-folder-name="postvak in"]` met
+  `title="Postvak IN - 52 items (0 ongelezen)"`. Het zichtbare getal is een losse `span` "[52]" (grijs, 600), met een
+  broer-span "items"; bij deze gebruiker toont Outlook het totaal aantal items, niet ongelezen.
+- Aantal per categorie via REST met Outlooks eigen headers: `GET /api/v2.0/me/mailfolders/inbox/messages?$filter=
+  Categories/any(c:c eq '<naam>')&$select=ConversationId&$top=500` -> 200, ±80 ms per label. Unieke ConversationId's =
+  gesprekken (in deze meting bv. 19 mails = 14 gesprekken). Outlook doet niet direct na het laden een REST-verzoek; na
+  het openen van een mail wel (dan heeft de brug headers).
