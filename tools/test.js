@@ -749,6 +749,21 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     await page.evaluate(() => { const l = document.getElementById('folder-label'); l.replaceWith(l.cloneNode(true)); document.getElementById('folder-label').removeAttribute('data-owt-teller'); });
     await page.waitForFunction(() => document.getElementById('folder-label').getAttribute('data-owt-teller') === '2', null, { timeout: 3000 }).catch(() => {});
     check(await page.evaluate(() => document.getElementById('folder-label').getAttribute('data-owt-teller')) === '2', 'tellers: getal komt terug na opnieuw tekenen');
+    // Label op de open mail gezet: binnen een paar seconden opnieuw tellen (zonder URL-wissel)
+    {
+      const n0 = api.log.filter((x) => x.soort === 'teller').length;
+      await page.locator('.owt-kopbalk .owt-pil', { hasText: 'SOB' }).first().click();
+      for (let i = 0; i < 40 && api.log.filter((x) => x.soort === 'teller').length === n0; i++) await wacht(100);
+      const n1 = api.log.filter((x) => x.soort === 'teller').length;
+      check(n1 > n0, `tellers: na labelen opnieuw geteld zonder URL-wissel (${n0} -> ${n1} vragen)`);
+      await page.locator('.owt-kopbalk .owt-pil', { hasText: 'SOB' }).first().click();   // terugzetten
+      await wacht(600);
+    }
+    const rechtsVoor = await page.evaluate(() => getComputedStyle(document.getElementById('folder-label'), '::after').right);
+    await page.hover('#folder-label');
+    const rechtsHover = await page.evaluate(() => getComputedStyle(document.getElementById('folder-label'), '::after').right);
+    await page.mouse.move(800, 600);
+    check(rechtsVoor === '12px' && rechtsHover === '44px', `tellers: bij hover schuift het getal links van de knop "…" (${rechtsVoor} -> ${rechtsHover})`);
 
     const rood = () => page.evaluate(() => getComputedStyle(document.getElementById('inbox-getal')).color);
     const voor = await rood();

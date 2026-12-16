@@ -5,7 +5,8 @@
  *   stijl.css toont het met ::after (overleeft het opnieuw tekenen bij hover beter dan een eigen span).
  * - Postvak IN met meer dan VOL items: Outlooks eigen getal ("[52]", gemeten 2026-12-16; het aantal staat ook in de
  *   title "Postvak IN - 52 items (0 ongelezen)") wordt rood, en hooguit eens per MELD_MS een melding om op te ruimen.
- * Ververst bij het laden, 2 s na elke andere URL (mail/map gewisseld, gearchiveerd) en elke minuut. */
+ * Ververst bij het laden, 2 s na elke andere URL (mail/map gewisseld, gearchiveerd), na een wijziging van de labels op
+ * de open mail (via de pillen of Outlooks menu; 1,5 s en nog eens na 5 s, de server loopt soms even achter) en elke minuut. */
 Ext.register({
   id: 'teller',
   VOL: 30,
@@ -21,7 +22,14 @@ Ext.register({
 
   /* Getallen en rood op de (mogelijk opnieuw getekende) elementen zetten; alleen schrijven wat verandert. */
   zet() {
-    if (location.href !== this._url) { this._url = location.href; this.straks(2000); }
+    if (location.href !== this._url) { this._url = location.href; this._labels = null; this.straks(2000); }
+    // Labels op de open mail veranderd (zelfde mail): opnieuw tellen. Alleen namen vergelijken, niets bewaren.
+    const labels = Hulp.categorieen().map((n) => n.toLowerCase()).sort().join('|');
+    if (this._labels != null && labels !== this._labels) {
+      this.straks(1500);
+      clearTimeout(this._nog); this._nog = setTimeout(() => this.haal(), 5000);
+    }
+    this._labels = labels;
     for (const { item, naam } of Hulp.favorietLabels()) {
       const w = this._tel[naam.toLowerCase()];
       if (w) { if (item.getAttribute('data-owt-teller') !== w) item.setAttribute('data-owt-teller', w); }
@@ -96,6 +104,7 @@ Ext.register({
     this._stop?.();
     clearInterval(this._interval);
     clearTimeout(this._straks);
+    clearTimeout(this._nog);
     document.querySelectorAll('[data-owt-teller]').forEach((n) => n.removeAttribute('data-owt-teller'));
     document.querySelectorAll('[data-owt-vol]').forEach((n) => n.removeAttribute('data-owt-vol'));
     document.getElementById('owt-opruim')?.remove();

@@ -114,8 +114,9 @@ zelf bijwerken vanaf deze openbare repo.
 - `modules/teller.js` (0.17.0): naast elk label in Favorieten het aantal GESPREKKEN met dat label in Postvak IN (wens
   gebruiker: wat je in de lijst ziet). Via `brug.js` soort `labelTellers` (REST, `$select=ConversationId`, unieke
   gesprekken tellen; gemeten 2026-12-16 ±80 ms per label). Getal als `data-owt-teller` op de treeitem, getoond met
-  `::after` (stijl.css); `Ext.volg` zet het terug na opnieuw tekenen. Ververst bij laden, 2 s na een URL-wissel en elke
-  minuut; zonder REST-headers (Outlook deed nog geen REST-verzoek) elke 10 s opnieuw. Postvak IN: aantal uit de
+  `::after` (stijl.css); `Ext.volg` zet het terug na opnieuw tekenen. Ververst bij laden, 2 s na een URL-wissel, na een
+  labelwijziging op de open mail (`Hulp.categorieen()`, 1,5 en 5 s) en elke minuut. Bij hover zet Outlook rechts "…"
+  (32px, 7px van de rand): getal dan op right 44px; zonder REST-headers (Outlook deed nog geen REST-verzoek) elke 10 s opnieuw. Postvak IN: aantal uit de
   `title` "Postvak IN - 52 items (0 ongelezen)" (gemeten; het zichtbare getal is een span "[52]"); boven 30 rood
   (`data-owt-vol`) en hooguit eens per 2 uur de melding `#owt-opruim` ("Ruben, je inbox heeft meer dan 30 mails…",
   wens gebruiker; tijd in chrome.storage.local `opruimMelding`).
