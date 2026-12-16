@@ -249,8 +249,7 @@ Outlook werkt op **gesprekken**, niet op losse mails:
   en `DestinationFolderId` (Archief, 120 tekens `AAMk…`), `ReturnMovedItemIds: true`. Antwoord: `MovedItemIds` met
   het nieuwe item-ID (68 tekens `AAkA…`, zelfde vorm als in de adresbalk). Header-tijdzone daar `UTC`.
 - Verder in de worker: `GetItem`, `GetConversationItems`, `FindConversation`, `GetFolder` (alleen lezen).
-- Nog onbekend: hoe we vanuit het ID in de adresbalk aan `ConversationId` en de map-ID's komen. Daarvoor is
-  `meetApi.proef()` (alleen lezen, via `/api/v2.0|beta/me/messages/<id>` en `/me/mailfolders/archive`).
+- Hoe we vanuit het ID in de adresbalk aan `ConversationId` en de map-ID's komen: zie "API-proef" hieronder.
 
 ### API-proef (meetApi.proef(), alleen lezen, 2026-12-15)
 Met de headers van Outlooks eigen REST-verzoek (in de pagina, geen worker nodig):
@@ -261,3 +260,21 @@ Met de headers van Outlooks eigen REST-verzoek (in de pagina, geen worker nodig)
   bij Archiveren).
 Conclusie: de brug kan in de pagina draaien (zoals brug.js in Simulise-RV) met de headers van Outlooks eigen
 `/api/…/me/`-verzoeken; het ID uit de adresbalk werkt direct in de REST-API.
+
+### Geleerd bij het bouwen van brug.js (0.14.0-0.14.3)
+- **Outlook leest elk `message`-bericht met `JSON.parse`** (luisteraar in `owa.*.js`). Een object via
+  `window.postMessage` gaf in de console `"[object Object]" is not valid JSON`. Extensie en brug praten daarom via
+  eigen CustomEvents op `document` met een JSON-tekst als detail (een tekst komt heel over tussen de wereld van de
+  extensie en die van de pagina, een object niet). De mock in `tools/test.js` heeft die luisteraar ook.
+- **Labels via de server werkten, maar waren te traag in beeld.** `ApplyConversationAction` met
+  `UpdateAlwaysCategorizeRule` zette het label goed, maar de berichtenlijst toonde het pas na de melding van de server
+  (seconden). Via het (onzichtbare) menu Categoriseren werkt Outlook zijn eigen lijst meteen bij. Labels gaan daarom
+  weer via het menu (keuze gebruiker, 0.14.3). Vuistregel: via de server alleen voor dingen waar een paar seconden
+  vertraging in de lijst niet uitmaakt (To-Do doorsturen, archiveren).
+- **De brug heeft pas een sessie als Outlook zelf een verzoek heeft gedaan** (headers worden meegelezen, niet
+  opgevraagd). Direct na verversen kan dat nog ontbreken; dan valt een module terug op klikken.
+- **Menu's onzichtbaar maken:** `visibility:hidden` op het menu én zijn omlijsting (de directe ouder in
+  `#fluent-default-layer-host`), anders flitst er een zwart blok. Let op: `innerText` is dan leeg; zoek items op
+  `aria-label` of `textContent` (zonder icoontekens en onzichtbare tekens). Zo ook het menu Zoekbereik bij zoeken via
+  Favorieten (`#owt-bereik-stil`, 0.14.2).
+- **Nog te meten:** het verzoek voor doorsturen (To-Do). `meetApi` in de DataWorker plakken en één To-Do doorsturen.
