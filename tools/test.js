@@ -808,12 +808,15 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   await wacht(300);
 
   // Outlook als app (PWA): geen zijpaneel. Dan opent ⚙ het paneel als klein los venster (popup) rechts in het
-  // Outlook-venster, en een tweede klik sluit het weer. Nagebootst door sidePanel.open te laten weigeren.
+  // Outlook-venster, en een tweede klik sluit het weer. Zoals bij de gebruiker (0.15.1): sidePanel.open meldt in een
+  // appvenster "gelukt" maar toont niets. App-weergave nagebootst met sessionStorage owt-test-app (zie Hulp.alsApp).
   if (await sw.evaluate(() => openPanelen.size)) {   // het zijpaneel van hierboven staat nog open: eerst dicht
     await page.click('.owt-sec-instellingen .owt-btn');
     for (let i = 0; i < 30 && await sw.evaluate(() => openPanelen.size); i++) await wacht(100);
   }
-  await sw.evaluate(() => { chrome.sidePanel.open = () => Promise.reject(new Error('geen zijpaneel in een appvenster')); });
+  await sw.evaluate(() => { globalThis.__zijOpen = 0; chrome.sidePanel.open = () => { globalThis.__zijOpen++; return Promise.resolve(); }; });
+  await page.evaluate(() => sessionStorage.setItem('owt-test-app', '1'));
+  const isApp = true;
   const losVenster = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
   await page.click('.owt-sec-instellingen .owt-btn');
   const los = await losVenster;
@@ -824,12 +827,13 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     return { type: w?.type, breed: w?.width };
   });
   check(!!los && los.url().endsWith('/paneel.html') && vensters.type === 'popup',
-    `PWA: ⚙ opent het paneel als los venster (${los?.url().split('/').pop()}, type ${vensters.type}, breedte ${vensters.breed})`);
+    `PWA: ⚙ opent het paneel als los venster (app-weergave ${isApp}, ${los?.url().split('/').pop()}, type ${vensters.type}, breedte ${vensters.breed}, sidePanel.open ${await sw.evaluate(() => __zijOpen)}x)`);
   await page.bringToFront();
   await page.click('.owt-sec-instellingen .owt-btn');
   await wacht(500);
   check(los?.isClosed() && !(await sw.evaluate(() => chrome.storage.session.get('paneelVenster').then((x) => x.paneelVenster))),
     'PWA: tweede klik op ⚙ sluit het losse paneelvenster');
+  await page.evaluate(() => sessionStorage.removeItem('owt-test-app'));
 
   // ---------- Zijpaneel ----------
   const pn = await ctx.newPage();

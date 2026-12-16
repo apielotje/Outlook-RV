@@ -88,7 +88,7 @@
         (async () => {
           const brug = await globalThis.Hulp.api('status', {}, 1500);
           antwoord({
-            host: location.host, taal: document.documentElement.lang || '', rvTab: Ext.root.hasAttribute('data-owt-rv'),
+            host: location.host, app: Hulp.alsApp(), taal: document.documentElement.lang || '', rvTab: Ext.root.hasAttribute('data-owt-rv'),
             focus: Ext.root.hasAttribute('data-owt-focus'), modules: Ext.status(),
             brug: brug.ok ? brug.data : { fout: brug.fout }, zelftest: globalThis.Hulp.zelftest(),
           });

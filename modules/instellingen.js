@@ -14,7 +14,7 @@ Ext.register({
       const b = Hulp.knop('', 'Outlook RV: zijpaneel openen of sluiten', () => {
         const los = 'Outlook RV is bijgewerkt of herladen. Herlaad deze pagina om de knop weer te gebruiken.';
         if (!chrome.runtime?.id) { Hulp.melding(los, 6000); return; }
-        chrome.runtime.sendMessage({ type: 'open-paneel' }).catch(() => Hulp.melding(los, 6000));
+        chrome.runtime.sendMessage({ type: 'open-paneel', app: Hulp.alsApp() }).catch(() => Hulp.melding(los, 6000));
       });
       b.classList.add('owt-icoon-knop');
       b.setAttribute('aria-label', 'Outlook RV-instellingen');

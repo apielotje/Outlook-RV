@@ -197,6 +197,11 @@
     return uit;
   }
 
+  /* Draait Outlook als app (PWA)? Dan heeft het venster geen zijpaneel. In een gewoon tabblad is display-mode 'browser'. */
+  // sessionStorage owt-test-app: alleen voor tools/test.js (Chromium kan display-mode niet nabootsen).
+  const alsApp = () => ['standalone', 'window-controls-overlay', 'minimal-ui']
+    .some((m) => globalThis.matchMedia?.(`(display-mode: ${m})`).matches) || sessionStorage.getItem('owt-test-app') === '1';
+
   /* Onderwerp-koppen van geopende mails (één per bericht). */
   function onderwerpen() {
     const sels = LEESWEERGAVE.split(',').map((s) => `${s} [role="heading"][id$="_SUBJECT"]`).join(',');
@@ -347,6 +352,6 @@
 
   const weg = (id) => document.querySelectorAll(`.owt-sec-${id}`).forEach((n) => n.remove());
 
-  globalThis.Hulp = { L, LEESWEERGAVE, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, nieuwKnop, ontvangers, rvbalk, sectie, weg, icoon, api,
+  globalThis.Hulp = { L, LEESWEERGAVE, alsApp, aria, zichtbaar, eerste, slaap, wachtOp, el, melding, toets, zetWaarde, knop, labelLijst, onderwerpen, kopbalk, doorsturenKnop, mailId, deeplink, categorieen, verzendKnop, archiefKnop, nieuwKnop, ontvangers, rvbalk, sectie, weg, icoon, api,
     log, fout, zelftest, versie };
 })();

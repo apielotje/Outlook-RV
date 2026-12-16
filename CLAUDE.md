@@ -118,9 +118,11 @@ zelf bijwerken vanaf deze openbare repo.
 - **Mail in een nieuw venster**: Outlook vult een about:blank-venster vanuit het hoofdvenster; manifest heeft daarom
   `match_origin_as_fallback: true` (anders geen content scripts/stijl.css daar). Geen RV-balk zonder `#tablist`; zo'n
   venster meldt zich niet aan in `outlookTabs` (`window.opener`). Zie docs/outlook-pagina.md.
-- **Zijpaneel bij Outlook als app (PWA)**: een appvenster heeft geen zijpaneel; `sidePanel.open` faalt en
-  background.js opent `paneel.html` als los popup-venster rechts in het Outlook-venster (`chrome.storage.session`
-  `paneelVenster`; tweede klik op ⚙ sluit het). Lukt dat niet, dan als tabblad.
+- **Zijpaneel bij Outlook als app (PWA)**: een appvenster heeft geen zijpaneel, maar `sidePanel.open` meldt daar
+  wél "gelukt" (bij de gebruiker in 0.15.1: knop deed niets). Daarom stuurt ⚙ `app: Hulp.alsApp()` mee (display-mode
+  standalone/window-controls-overlay/minimal-ui) en opent background.js dan meteen `paneel.html` als los popup-venster
+  rechts in het Outlook-venster (`chrome.storage.session` `paneelVenster`; tweede klik op ⚙ sluit het). Lukt dat niet,
+  dan als tabblad. De test bootst app-weergave na met sessionStorage `owt-test-app`.
 - `background.js`, `github.js`, `bijwerken.js`, `map.js`, `welkom.*`: als in Simulise-RV (repo `apielotje/Outlook-RV`,
   tak main, tabs in `outlookTabs`, IndexedDB `outlook-rv`).
 - `tools/test.js`: headless Chromium met nagebootste Outlook en GitHub.

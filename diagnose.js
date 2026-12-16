@@ -38,7 +38,7 @@ globalThis.Diagnose = (() => {
       r.push(`- Outlook-tabblad: fout bij de zelftest: ${tab.fout}`);
     } else {
       const z = tab.zelftest;
-      r.push(`- pagina: ${tab.host}, taal ${tab.taal || '?'}, mail open: ${z.context.mail ? 'ja' : 'nee'}, opstellen open: ${z.context.opstellen ? 'ja' : 'nee'}, RV-tab: ${tab.rvTab ? 'aan' : 'uit'}, focus: ${tab.focus ? 'aan' : 'uit'}`);
+      r.push(`- pagina: ${tab.host}${tab.app ? ' (als app/PWA)' : ''}, taal ${tab.taal || '?'}, mail open: ${z.context.mail ? 'ja' : 'nee'}, opstellen open: ${z.context.opstellen ? 'ja' : 'nee'}, RV-tab: ${tab.rvTab ? 'aan' : 'uit'}, focus: ${tab.focus ? 'aan' : 'uit'}`);
       r.push(`- brug: ${tab.brug?.fout ? `geen antwoord (${tab.brug.fout})` : `REST-sessie ${tab.brug?.rest ? 'ja' : 'nee'}, OWA-sessie ${tab.brug?.owa ? 'ja' : 'nee'}`}`);
       r.push(`- modules: ${tab.modules.map((x) => `${x.id} ${x.aan ? (x.actief ? 'aan' : 'AAN-MAAR-NIET-ACTIEF') : 'uit'}`).join(', ')}`);
       r.push('', '### Zelftest (selectors op de pagina)', '', '| naam | nodig | gevonden | zichtbaar | uitslag |', '|---|---|---|---|---|');

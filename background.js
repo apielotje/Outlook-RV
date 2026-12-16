@@ -52,9 +52,10 @@ chrome.runtime.onConnect.addListener((port) => {
 });
 
 // Knop ⚙ in Outlook (modules/instellingen.js): zijpaneel open of dicht.
-// Openen moet direct (zonder await), want Chrome staat het alleen toe meteen na een klik. Lukt het niet (Outlook als
-// app/PWA: een appvenster heeft geen zijpaneel), dan het paneel als klein los venster rechts in het Outlook-venster;
-// nog een klik sluit dat venster weer. Lukt ook dat niet, dan als tabblad.
+// Openen moet direct (zonder await), want Chrome staat het alleen toe meteen na een klik.
+// Outlook als app (PWA; de knop stuurt app: true, uit display-mode): een appvenster heeft geen zijpaneel, en
+// sidePanel.open meldt daar toch "gelukt" (in 0.15.1 bij de gebruiker: knop deed niets). Dan meteen het paneel als
+// klein los venster rechts in het Outlook-venster; nog een klik sluit dat venster weer. Lukt ook dat niet, dan als tabblad.
 const PANEEL_BREED = 420;
 async function paneelVenster(windowId) {
   const { paneelVenster: oud } = await chrome.storage.session.get('paneelVenster');
@@ -82,6 +83,7 @@ chrome.runtime.onMessage.addListener((bericht, afzender) => {
   const tab = afzender.tab;
   const open = openPanelen.get(tab.windowId);
   if (open) { open.postMessage({ type: 'sluit' }); return; }
+  if (bericht.app) { paneelVenster(tab.windowId).catch(() => chrome.runtime.openOptionsPage()); return; }
   chrome.sidePanel.open({ tabId: tab.id, windowId: tab.windowId })
     .catch(() => paneelVenster(tab.windowId))
     .catch(() => chrome.runtime.openOptionsPage());
