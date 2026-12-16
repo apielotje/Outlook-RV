@@ -788,7 +788,7 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     await page.waitForSelector('#owt-opruim', { timeout: 3000 }).catch(() => {});
     const na = await rood();
     const melding = await page.evaluate(() => document.getElementById('owt-opruim')?.innerText || '');
-    check(voor !== 'rgb(224, 85, 85)' && na === 'rgb(224, 85, 85)' && /Ruben, je inbox heeft meer dan 30 mails/.test(melding) && /52/.test(melding),
+    check(voor !== 'rgb(224, 85, 85)' && na === 'rgb(224, 85, 85)' && melding.split('\n').filter(Boolean).length >= 3 && /\d/.test(melding) && !/\{/.test(melding),
       `tellers: Postvak IN boven 30 rood met opruimmelding (kleur ${voor} -> ${na}; "${melding.replace(/\n/g, ' / ')}")`);
     await page.click('#owt-opruim .owt-opruim-knop');
     await page.evaluate(() => { document.getElementById('folder-inbox').title = 'Postvak IN - 53 items (0 ongelezen)'; });
@@ -797,6 +797,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     await page.evaluate(() => { const i = document.getElementById('folder-inbox'); i.title = 'Postvak IN - 12 items (0 ongelezen)'; document.getElementById('inbox-getal').textContent = '[12]'; });
     await wacht(300);
     check(await rood() === voor, 'tellers: onder 30 weer de gewone kleur');
+
+    // Instellingen staan in het zijpaneel (wens gebruiker), niet in de RV-balk
+    check(await page.locator('#owt-rv-balk .owt-sec-teller, .owt-inbox-knop').count() === 0, 'inbox-instellingen: geen knop in de RV-balk');
   }
 
   // Focus-modus: smaller met alleen iconen, account verborgen
@@ -946,6 +949,52 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
     await g.evaluate((d) => d.querySelector('label input').click());
     check((await staat()).sch === 'mixed', 'zijpaneel: groep half aan = schakelaar in tussenstand');
     await g.evaluate((d) => d.querySelector('label input').click());
+  }
+
+  // ---------- Inbox-instellingen onder Tellers: drempel en herinnering, direct toegepast in Outlook ----------
+  {
+    const zetInbox = (n) => page.evaluate((n) => { const i = document.getElementById('folder-inbox'); i.title = `Postvak IN - ${n} items (0 ongelezen)`; document.getElementById('inbox-getal').textContent = `[${n}]`; }, n);
+    const rood = () => page.evaluate(() => getComputedStyle(document.getElementById('inbox-getal')).color);
+    const gewoon = await rood();
+    await pn.evaluate(() => { for (const d of document.querySelectorAll('#lijst details')) d.open = true; });
+    const blok = pn.locator('#inbox-instellingen');
+    const onderTellers = await pn.evaluate(() => document.getElementById('inbox-instellingen')?.previousElementSibling?.querySelector('input')?.dataset.sleutel);
+    const standaard = await pn.evaluate(() => [document.getElementById('inbox-drempel').value, document.getElementById('inbox-meld').value]);
+    check(await blok.isVisible() && onderTellers === 'teller' && standaard.join('|') === '30|120',
+      `inbox-instellingen: in het zijpaneel direct onder Tellers (standaard ${standaard.join('/')})`);
+    await pn.fill('#inbox-drempel', '10');
+    await pn.locator('#inbox-drempel').dispatchEvent('change');
+    await pn.selectOption('#inbox-meld', '0');
+    await wacht(300);
+    await page.evaluate(() => chrome.storage.local.remove('opruimMelding')).catch(() => {});
+    await zetInbox(20);
+    await wacht(600);
+    check(await rood() === 'rgb(224, 85, 85)' && await page.locator('#owt-opruim').count() === 0,
+      'inbox-instellingen: drempel 10 maakt 20 rood in Outlook, herinnering "Nooit" geeft geen melding');
+    await pn.fill('#inbox-drempel', '0');
+    await pn.locator('#inbox-drempel').dispatchEvent('change');
+    await wacht(200);
+    const st = await pn.evaluate(() => chrome.storage.local.get('inboxInstellingen').then((x) => x.inboxInstellingen));
+    check(st?.drempel === 10 && /1 tot 9999/.test(await pn.locator('#inbox-instellingen .ext-extra-melding').textContent()),
+      'inbox-instellingen: drempel 0 geweigerd met uitleg, oude waarde blijft');
+    const titels = [];
+    for (let k = 0; k < 4; k++) {
+      await pn.click('#inbox-voorbeeld');
+      await page.waitForSelector('#owt-opruim', { timeout: 3000 }).catch(() => {});
+      titels.push(await page.locator('#owt-opruim .owt-opruim-titel').textContent().catch(() => ''));
+      await page.evaluate(() => document.querySelector('#owt-opruim .owt-opruim-knop')?.click());
+    }
+    check(titels.every(Boolean) && titels.every((t, k) => k === 0 || t !== titels[k - 1]) && titels.every((t) => !/\{/.test(t)),
+      `inbox-instellingen: Voorbeeld toont in Outlook wisselende meldingen, nooit twee keer dezelfde achter elkaar (${titels.join(' | ')})`);
+    await pn.evaluate(() => document.querySelector('#lijst label input[data-sleutel="teller"]').click());
+    check(!(await blok.isVisible()), 'inbox-instellingen: verborgen als Tellers uit staat');
+    await pn.evaluate(() => document.querySelector('#lijst label input[data-sleutel="teller"]').click());
+    await pn.fill('#inbox-drempel', '30');
+    await pn.locator('#inbox-drempel').dispatchEvent('change');
+    await pn.selectOption('#inbox-meld', '120');
+    await zetInbox(12);
+    await wacht(800);
+    check(await rood() === gewoon, 'inbox-instellingen: terug naar standaard');
   }
 
   // ---------- Diagnose: rapport voor Claude (zelftest, modules, logboek), zonder adressen of ID's ----------

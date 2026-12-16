@@ -119,9 +119,15 @@ zelf bijwerken vanaf deze openbare repo.
   `::after` (stijl.css); `Ext.volg` zet het terug na opnieuw tekenen. Ververst bij laden, 2 s na een URL-wissel, na een
   labelwijziging op de open mail (`Hulp.categorieen()`, 1,5 en 5 s) en elke minuut. Bij hover zet Outlook rechts "…"
   (32px, 7px van de rand): getal dan op right 44px; zonder sessie (`geen-sessie`) elke 10 s opnieuw. Postvak IN: aantal uit de
-  `title` "Postvak IN - 52 items (0 ongelezen)" (gemeten; het zichtbare getal is een span "[52]"); boven 30 rood
-  (`data-owt-vol`) en hooguit eens per 2 uur de melding `#owt-opruim` ("Ruben, je inbox heeft meer dan 30 mails…",
-  wens gebruiker; tijd in chrome.storage.local `opruimMelding`).
+  `title` "Postvak IN - 52 items (0 ongelezen)" (gemeten; het zichtbare getal is een span "[52]"); boven de drempel
+  rood (`data-owt-vol`) en hooguit eens per `meldMin` minuten de melding `#owt-opruim`, steeds een andere grap uit
+  `MELDINGEN` (met de voornaam van de gebruiker, op zijn verzoek; nooit twee keer dezelfde achter elkaar, index in
+  `opruimLaatste`; tijd in `opruimMelding`). Instellen in het zijpaneel, direct onder de schakelaar Tellers (wens
+  gebruiker; eerst een knop + modal in de RV-balk, dat vond hij te vol): `paneel.js` `inboxExtra()`, drempel (standaard 30)
+  en herinnering (Nooit … 1x per dag, standaard 2 uur; `INBOX` in modules.js), opgeslagen bij elke wijziging in
+  chrome.storage.local `inboxInstellingen` (local, zodat kern.js niet alle modules opnieuw draait; teller.js luistert mee).
+  Velden zijn `div`s, geen `label`s (de groepsschakelaar telt `label input`). Knop "Voorbeeld in Outlook" stuurt
+  `owt-opruim-voorbeeld` naar het Outlook-tabblad. Verborgen als Tellers uit staat.
 - `modules/deeplink.js`: knop 🔗 naast de labels; `/id/<ItemID>` uit de URL -> `/mail/deeplink/read/<ItemID>`.
 - `modules/instellingen.js` (niet in MODULES, altijd aan): knop ⚙ als laatste in de RV-balk -> `open-paneel`.
 - `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen, met per (sub)groep een schakelaar die alles

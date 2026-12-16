@@ -46,6 +46,17 @@
     #lijst details.ext-subgroep > .ext-groep-inhoud > label { padding-left: 4px; }
     #lijst label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--rand); cursor: pointer; }
     #lijst label input { margin-top: 3px; accent-color: var(--accent); }
+    /* Inbox-instellingen onder Tellers; alleen zichtbaar als Tellers aan staat. */
+    #lijst label:has(input:not(:checked)) + .ext-extra { display: none; }
+    #lijst label:has(input:checked):has(+ .ext-extra) { border-bottom: 0; padding-bottom: 2px; }
+    #lijst .ext-extra { padding: 4px 0 12px 26px; border-bottom: 1px solid var(--rand); font-size: 13px; }
+    #lijst .ext-extra .veld { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    #lijst .ext-extra .veld > span:first-child { flex: 1 1 auto; color: var(--tekst-2); }
+    #lijst .ext-extra input, #lijst .ext-extra select { font: inherit; padding: 4px 6px; border-radius: 6px;
+      border: 1px solid var(--rand-2); background: var(--knop); color: var(--tekst); }
+    #lijst .ext-extra input { width: 64px; }
+    #lijst .ext-extra .ext-extra-melding { min-height: 1em; margin: 4px 0 0; color: var(--tekst-2); }
+    #lijst .ext-extra .ext-extra-melding.fout { color: #e05555; }
     small { display: block; color: var(--tekst-2); }
     p { margin: 6px 0; }
     button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rand-2); background: var(--knop); color: var(--tekst); cursor: pointer; }
