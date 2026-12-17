@@ -820,8 +820,9 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
   }), 'focus-modus: labels én mappen met icoon + naam, alles links gelijk; afspraak rechtsboven weg');
   check(await page.evaluate(() => getComputedStyle(document.getElementById('TopBar')).display === 'none'
     && document.getElementById('owt-rv-balk').getBoundingClientRect().height > 20
-    && document.querySelector('.owt-sec-focus .owt-btn').getBoundingClientRect().width > 0),
-    `focus-modus op de RV-tab: tabrij (#TopBar) weg, RV-balk met Focus-knop zichtbaar (${await page.evaluate(() => [getComputedStyle(document.getElementById('TopBar')).display, Math.round(document.getElementById('owt-rv-balk').getBoundingClientRect().height)].join('|'))})`);
+    && document.querySelector('.owt-sec-focus .owt-btn').getBoundingClientRect().width > 0
+    && document.getElementById('owt-rv-balk').getBoundingClientRect().top - document.getElementById('RibbonRoot').getBoundingClientRect().top >= 8),
+    `focus-modus op de RV-tab: tabrij (#TopBar) weg, RV-balk met Focus-knop zichtbaar, 8px ruimte boven (${await page.evaluate(() => [getComputedStyle(document.getElementById('TopBar')).display, Math.round(document.getElementById('owt-rv-balk').getBoundingClientRect().height), Math.round(document.getElementById('owt-rv-balk').getBoundingClientRect().top - document.getElementById('RibbonRoot').getBoundingClientRect().top)].join('|'))})`);
   // Outlook tekent een map bij hover opnieuw: het resultaat mag daar niet van afhangen
   await page.evaluate(() => { const l = document.getElementById('folder-label'); l.outerHTML = l.outerHTML; });
   await page.waitForTimeout(300);

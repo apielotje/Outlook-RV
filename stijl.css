@@ -292,6 +292,9 @@ html[data-owt-focus] #TopBar > div:has(> button[role="menuitem"]) { display: non
  * alleen de RV-balk blijft. Alleen met data-owt-rv: staat er een native tab open, dan blijven de tabs zichtbaar zodat
  * je terug kunt. Uit focus: knop Focus in de RV-balk of Alt+Shift+F. */
 html[data-owt-focus][data-owt-rv] #TopBar { display: none !important; }
+/* Zonder tabrij plakt de RV-balk tegen de blauwe titelbalk: ruimte in het lint zelf (padding, dus in de kleur van
+ * het lint, zoals de tabrij eerst die ruimte gaf). */
+html[data-owt-focus][data-owt-rv] [data-app-section="Ribbon"] { padding-top: 8px !important; }
 /* Strak: alleen de favorieten. Kopregels (Favorieten met pijltje, het account, "Ga naar Groepen") zijn treeitems
  * met aria-level="1" en staan los van hun mappen, dus die kunnen weg zonder de mappen. */
 html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"] { display: none !important; }

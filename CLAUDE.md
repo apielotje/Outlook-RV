@@ -64,7 +64,8 @@ zelf bijwerken vanaf deze openbare repo.
   accountregel zit in eigen omhulsels, de mappen in een broer van dat omhulsel; dus eerst omhoog, dan de broers), `#LeftRail` (app-balk) en de
   afspraak-herinnering rechtsboven (`#TopBar > div:has(> button[role=menuitem])`).
   Op de RV-tab verbergt hij ook de hele tabrij `#TopBar` (`html[data-owt-focus][data-owt-rv]`, stijl.css; wens
-  gebruiker); op een native tab blijven de tabs staan zodat je terug kunt.
+  gebruiker); op een native tab blijven de tabs staan zodat je terug kunt. Het lint krijgt dan 8px padding-top, anders plakt de RV-balk
+  tegen de blauwe titelbalk (0.19.1).
   De mappen en labels zelf regelt stijl.css (Outlook tekent een map bij hover opnieuw; eigen spans/classes daarop gaan
   dan verloren); de accountregel en de inhoud daaronder krijgen een klasse via JS.
   `focusSelectors` geldt voor extra elementen; selectors die de mappenlijst raken worden gefilterd.
