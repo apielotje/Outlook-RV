@@ -818,6 +818,10 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       && inboxNaam.innerText.includes('Postvak IN') && inboxNaam.getClientRects().length > 0
       && getComputedStyle(document.getElementById('afspraak')).display === 'none';
   }), 'focus-modus: labels én mappen met icoon + naam, alles links gelijk; afspraak rechtsboven weg');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('TopBar')).display === 'none'
+    && document.getElementById('owt-rv-balk').getBoundingClientRect().height > 20
+    && document.querySelector('.owt-sec-focus .owt-btn').getBoundingClientRect().width > 0),
+    `focus-modus op de RV-tab: tabrij (#TopBar) weg, RV-balk met Focus-knop zichtbaar (${await page.evaluate(() => [getComputedStyle(document.getElementById('TopBar')).display, Math.round(document.getElementById('owt-rv-balk').getBoundingClientRect().height)].join('|'))})`);
   // Outlook tekent een map bij hover opnieuw: het resultaat mag daar niet van afhangen
   await page.evaluate(() => { const l = document.getElementById('folder-label'); l.outerHTML = l.outerHTML; });
   await page.waitForTimeout(300);
@@ -842,6 +846,8 @@ const OUTLOOK = `<!DOCTYPE html><html><head></head><body>
       && getComputedStyle(document.getElementById('kop-favorieten')).display === 'none';
   }), `focus-modus: mappenkolom 200px (op de ouder), volle hoogte, icoon + naam zichtbaar; account, app-balk en kopregel Favorieten weg (${await page.evaluate(() => { const nav = document.querySelector('[data-app-section="NavigationPane"]'); const inbox = document.getElementById('folder-inbox'); const i = inbox.querySelector('i'); return [Math.round(nav.parentElement.getBoundingClientRect().width), Math.round(nav.getBoundingClientRect().height), JSON.stringify(inbox.querySelector(':scope > span').innerText), Math.round(i.getBoundingClientRect().width), i.textContent.charCodeAt(0).toString(16), getComputedStyle(document.getElementById('account')).display, getComputedStyle(document.getElementById('LeftRail')).display].join('|'); })})`);
   await page.keyboard.press('Alt+Shift+F');
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('TopBar')).display !== 'none'
+    && document.getElementById('owt-rv-tab').getBoundingClientRect().height > 0), 'focus-modus uit: tabrij met RV-tab weer zichtbaar');
   check(await page.evaluate(() => {
     const nav = document.querySelector('[data-app-section="NavigationPane"]');
     return !!nav && nav.parentElement.getBoundingClientRect().width > 200

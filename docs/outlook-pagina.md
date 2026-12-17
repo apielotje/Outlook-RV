@@ -27,7 +27,8 @@ Er bestaan **geen** `[data-app-section="ConversationContainer"]`, `[data-app-sec
 
 De focus-modus van de extensie maakt de mappenkolom 200px (breedte op de ouder van NavigationPane), toont mappen en
 labels als icoon + naam en verbergt de kopregels, de accountregel met de inhoud daaronder (alle mappen), `#LeftRail`
-en de afspraakherinnering. De mappen en labels zelf met alleen CSS, omdat Outlook een map bij hover opnieuw tekent.
+en de afspraakherinnering. Op de RV-tab verdwijnt ook de hele tabrij `#TopBar` (Bestand, RV, Start, …); alleen de
+RV-balk blijft (0.19.0). De mappen en labels zelf met alleen CSS, omdat Outlook een map bij hover opnieuw tekent.
 
 Andere stabiele id's: `#app`, `#appContainer`, `#mainApp`, `#MainModule`, `#TopBar`, `#BottomBar`, `#tablist`
 (lint-tabbladen), `#RightPaddle`, `#RibbonModeToggle`, `#mailListFilterMenu`, `#mailListSortMenu`,

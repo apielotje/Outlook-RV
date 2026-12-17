@@ -288,6 +288,10 @@ html[data-owt-focus] #LeftRail { display: none !important; }
 /* Herinnering volgende afspraak rechtsboven in het lint (gegenereerde class .BofdC; vast: het enige menuitem
  * direct in een kind van #TopBar, gemeten 2026-12-13). */
 html[data-owt-focus] #TopBar > div:has(> button[role="menuitem"]) { display: none !important; }
+/* Tabrij van het lint (Bestand, RV, Start, …, Copilot) = #TopBar; in focus-modus op de RV-tab weg (wens gebruiker),
+ * alleen de RV-balk blijft. Alleen met data-owt-rv: staat er een native tab open, dan blijven de tabs zichtbaar zodat
+ * je terug kunt. Uit focus: knop Focus in de RV-balk of Alt+Shift+F. */
+html[data-owt-focus][data-owt-rv] #TopBar { display: none !important; }
 /* Strak: alleen de favorieten. Kopregels (Favorieten met pijltje, het account, "Ga naar Groepen") zijn treeitems
  * met aria-level="1" en staan los van hun mappen, dus die kunnen weg zonder de mappen. */
 html[data-owt-focus] [data-app-section="NavigationPane"] [role="treeitem"][aria-level="1"] { display: none !important; }
